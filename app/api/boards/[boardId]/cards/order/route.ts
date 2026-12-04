@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
-import { headers } from 'next/headers';
+import { getRequestSession } from '@/lib/api-session';
 import { db, boards } from '@/db';
 import { eq, and, isNull } from 'drizzle-orm';
 import { reorderCardsSchema } from '@/lib/validations';
@@ -16,9 +15,7 @@ export async function PUT(
   { params }: { params: Promise<{ boardId: string }> }
 ) {
   try {
-    const session = await auth.api.getSession({
-      headers: await headers(),
-    });
+    const session = await getRequestSession();
 
     if (!session?.user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
