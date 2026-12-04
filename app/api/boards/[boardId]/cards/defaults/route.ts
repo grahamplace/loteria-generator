@@ -2,8 +2,7 @@ import { insertCardsWithinLimit } from '@/lib/boards/add-cards';
 import { FREE_CARD_LIMIT, TOTAL_CARD_COUNT } from '@/lib/constants';
 import { NextRequest, NextResponse } from 'next/server';
 import { and, eq, isNull } from 'drizzle-orm';
-import { auth } from '@/lib/auth';
-import { headers } from 'next/headers';
+import { getRequestSession } from '@/lib/api-session';
 import { db, boards, cards } from '@/db';
 import { addDefaultCardsSchema } from '@/lib/validations';
 import { DEFAULT_CARDS_BY_ID } from '@/lib/default-cards';
@@ -18,7 +17,7 @@ export async function POST(
   { params }: { params: Promise<{ boardId: string }> }
 ) {
   try {
-    const session = await auth.api.getSession({ headers: await headers() });
+    const session = await getRequestSession();
     if (!session?.user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

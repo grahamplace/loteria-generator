@@ -1,6 +1,7 @@
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
+import { bearerTokenMatches } from '@/lib/admin-token';
 
 export const ADMIN_EMAIL = 'graham@stonecutterlabs.com';
 
@@ -49,9 +50,13 @@ export async function getAdminSession(): Promise<AdminSession | null> {
     return { user: { email: ADMIN_EMAIL } };
   }
 
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const requestHeaders = await headers();
+  // The local admin MCP server (mcp/loteria-admin/) sends ADMIN_API_TOKEN.
+  if (bearerTokenMatches(requestHeaders.get('authorization'))) {
+    return { user: { email: ADMIN_EMAIL } };
+  }
+
+  const session = await auth.api.getSession({ headers: requestHeaders });
 
   if (!session?.user || !isAdminEmail(session.user.email)) {
     return null;

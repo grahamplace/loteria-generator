@@ -1,8 +1,7 @@
 import { mergeBoardStyles } from '@/lib/themes/presets';
 import { invalidateBoardPreview } from '@/lib/invalidate-board-preview';
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
-import { headers } from 'next/headers';
+import { getRequestSession } from '@/lib/api-session';
 import { db, boards, getGenerationLimit } from '@/db';
 import { eq, and, isNull } from 'drizzle-orm';
 import { updateBoardSchema } from '@/lib/validations';
@@ -16,9 +15,7 @@ export async function GET(
   { params }: { params: Promise<{ boardId: string }> }
 ) {
   try {
-    const session = await auth.api.getSession({
-      headers: await headers(),
-    });
+    const session = await getRequestSession();
 
     if (!session?.user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -62,9 +59,7 @@ export async function PATCH(
   { params }: { params: Promise<{ boardId: string }> }
 ) {
   try {
-    const session = await auth.api.getSession({
-      headers: await headers(),
-    });
+    const session = await getRequestSession();
 
     if (!session?.user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -132,9 +127,7 @@ export async function DELETE(
   { params }: { params: Promise<{ boardId: string }> }
 ) {
   try {
-    const session = await auth.api.getSession({
-      headers: await headers(),
-    });
+    const session = await getRequestSession();
 
     if (!session?.user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

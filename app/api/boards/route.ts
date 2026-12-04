@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
-import { headers } from 'next/headers';
+import { getRequestSession } from '@/lib/api-session';
 import { db, boards, userProfiles } from '@/db';
 import { and, eq, desc, isNull } from 'drizzle-orm';
 import { createBoardSchema } from '@/lib/validations';
@@ -12,9 +11,7 @@ import { DEFAULT_BOARD_NAME } from '@/lib/constants';
  */
 export async function GET() {
   try {
-    const session = await auth.api.getSession({
-      headers: await headers(),
-    });
+    const session = await getRequestSession();
 
     if (!session?.user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -69,9 +66,7 @@ export async function GET() {
  */
 export async function POST(request: NextRequest) {
   try {
-    const session = await auth.api.getSession({
-      headers: await headers(),
-    });
+    const session = await getRequestSession();
 
     if (!session?.user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
