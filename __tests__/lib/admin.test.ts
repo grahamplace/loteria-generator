@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // Mock server-only dependencies that are imported by lib/admin
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: vi.fn() } } }));
-vi.mock('next/headers', () => ({ headers: vi.fn() }));
+vi.mock('next/headers', () => ({ headers: vi.fn(async () => new Headers()) }));
 vi.mock('next/navigation', () => ({ notFound: vi.fn() }));
 
 import {
@@ -15,6 +15,7 @@ import {
 } from '@/lib/admin';
 import { auth } from '@/lib/auth';
 import { notFound } from 'next/navigation';
+import { headers } from 'next/headers';
 
 describe('isAdminEmail', () => {
   it('should return true for the admin email', () => {
@@ -147,5 +148,36 @@ describe('getAdminSession dev bypass', () => {
     vi.stubEnv('NODE_ENV', 'development');
     vi.stubEnv('ADMIN_AUTH_BYPASS', '');
     await expect(getAdminSession()).resolves.toBeNull();
+  });
+});
+
+describe('getAdminSession ADMIN_API_TOKEN', () => {
+  const TOKEN = 't'.repeat(40);
+
+  beforeEach(() => {
+    vi.mocked(auth.api.getSession).mockReset();
+    vi.mocked(auth.api.getSession).mockResolvedValue(null);
+    vi.stubEnv('ADMIN_API_TOKEN', TOKEN);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.mocked(headers).mockImplementation(async () => new Headers() as any);
+  });
+
+  it('returns the admin session for the matching bearer token', async () => {
+    vi.mocked(headers).mockImplementation(
+      async () => new Headers({ authorization: `Bearer ${TOKEN}` }) as any
+    );
+    await expect(getAdminSession()).resolves.toEqual({ user: { email: ADMIN_EMAIL } });
+    expect(auth.api.getSession).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the cookie session for a wrong token', async () => {
+    vi.mocked(headers).mockImplementation(
+      async () => new Headers({ authorization: `Bearer ${'x'.repeat(40)}` }) as any
+    );
+    await expect(getAdminSession()).resolves.toBeNull();
+    expect(auth.api.getSession).toHaveBeenCalled();
   });
 });

@@ -1,14 +1,22 @@
 # loteria-admin MCP server
 
-Lets Claude Code build a board on the deployed app without a browser: create a
-board, upload a local folder of labeled photos as cards, watch illustration
-progress, reorder.
+Lets Claude Code do what the `/admin` board and card pages do, on the deployed
+app, without a browser: create, rename and restyle boards, upload a local
+folder of labeled photos as cards, rename / re-illustrate / recrop / delete
+cards, reorder, and export the PDFs.
 
 It runs locally (stdio) so it can read photo folders and convert/shrink them
 before upload: HEIC → JPEG via `sips`, EXIF-rotated, ≤3000px, under the 3MB
 upload cap. It calls the app's normal API (`/api/boards…`) with
 `Authorization: Bearer $LOTERIA_ADMIN_TOKEN`, which the app accepts as the
-admin account when it matches `ADMIN_API_TOKEN` (`lib/api-session.ts`).
+admin account when it matches `ADMIN_API_TOKEN` (`lib/admin-token.ts`, used by
+`getRequestSession()` for `/api/boards…` and `getAdminSession()` for `/api/admin…`
+and `/admin` pages).
+
+PDF exports are rendered in the browser (canvas + jsPDF), so `export_pdf`
+opens the admin board page in headless Chromium (Playwright, already a dev
+dependency) with the token added to same-origin requests only, clicks the
+export button, and saves the download.
 
 ## Setup (once)
 
@@ -40,14 +48,27 @@ admin account when it matches `ADMIN_API_TOKEN` (`lib/api-session.ts`).
 
 ## Tools
 
-| Tool                | Does                                                                                                |
-| ------------------- | --------------------------------------------------------------------------------------------------- |
-| `list_boards`       | Admin's boards with card counts and admin URLs                                                      |
-| `create_board`      | New board (`illustrated` or `original` photo mode); admin boards start unlocked                     |
-| `list_photo_folder` | Files in a local folder and the label each gets (file name). `TODO(...)` files get none. No upload. |
-| `add_cards`         | Uploads `[{path, label?}]` in order; label defaults to file name and skips AI labeling              |
-| `list_cards`        | Cards in order with status counts; poll after `add_cards` (illustration takes 10–50s per card)      |
-| `reorder_cards`     | Sets the full card order                                                                            |
+Boards (any owner unless noted):
+
+- `list_boards` — all boards with cards, like `/admin/boards` (`scope: "mine"` for the admin's own, incl. empty); `search` by name or owner email
+- `get_board` — settings, style, unlock and generation usage
+- `create_board` — on the admin account; starts unlocked
+- `update_board` — rename, photo mode, theme / font / borders / colors / show title (merges into current style)
+- `set_generation_limit`, `restore_board`, `retry_failed_cards`
+- `export_pdf` — `kind: "set"` (with `boardCount` tablas) or `"preview"`; saves to `~/Downloads` by default
+
+Cards:
+
+- `list_cards` — order, status counts, errors, riddles; poll after uploads or regenerations
+- `list_photo_folder` — preview labels from file names (`TODO(...)` files get none); uploads nothing
+- `add_cards` — upload `[{path, label?}]` in order to an admin-owned board
+- `rename_card`, `set_riddle`
+- `regenerate_card` — optional `promptOverlay` and `imageCategory`
+- `use_original_photo`, `replace_illustration` (local file), `recrop_card` (admin-owned boards)
+- `dismiss_card_error`, `delete_card`, `reorder_cards`
+- `download_card_image` — illustration or original to a local file, to look at
+
+Not covered: the user list and email campaigns (`/admin/users`) and metrics.
 
 ## Rotating the token
 

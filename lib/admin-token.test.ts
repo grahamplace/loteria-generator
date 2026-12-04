@@ -1,9 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: vi.fn() } } }));
-vi.mock('@/db', () => ({ db: {}, user: {} }));
-
-import { bearerTokenMatches } from './api-session';
+import { bearerTokenMatches } from './admin-token';
 
 const TOKEN = 'a'.repeat(40);
 
