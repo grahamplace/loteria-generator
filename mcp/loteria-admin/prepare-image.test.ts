@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { afterAll, describe, expect, it } from 'vitest';
 import { MAX_UPLOAD_BYTES } from '../../lib/upload-limits';
-import { labelFromFilename, prepareImage } from './prepare-image';
+import { labelFromFilename, prepareImage, scaleCrop } from './prepare-image';
 
 describe('labelFromFilename', () => {
   it('uses the file name without extension', () => {
@@ -41,5 +41,22 @@ describe('prepareImage', () => {
     expect(bytes).toBeLessThanOrEqual(MAX_UPLOAD_BYTES);
     const meta = await sharp(Buffer.from(dataUrl.split(',')[1], 'base64')).metadata();
     expect(Math.max(meta.width!, meta.height!)).toBeLessThanOrEqual(3000);
+  });
+});
+
+describe('scaleCrop', () => {
+  it('scales source-pixel crops onto the shrunk upload', () => {
+    expect(
+      scaleCrop(
+        { x: 1000, y: 400, width: 2000, height: 3000 },
+        { scale: 0.5, width: 2000, height: 1500 }
+      )
+    ).toEqual({ x: 500, y: 200, width: 1000, height: 1300 });
+  });
+
+  it('clamps to the image bounds', () => {
+    expect(
+      scaleCrop({ x: -10, y: 0, width: 9999, height: 10 }, { scale: 1, width: 100, height: 100 })
+    ).toEqual({ x: 0, y: 0, width: 100, height: 10 });
   });
 });

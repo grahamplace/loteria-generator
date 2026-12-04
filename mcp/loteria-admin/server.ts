@@ -16,16 +16,21 @@ import { homedir, tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import sharp from 'sharp';
 import { z } from 'zod';
 import { IMAGE_CATEGORIES } from '../../lib/image-category';
 import { borderStyles, cornerIcons, printFonts, themePresets } from '../../lib/themes/presets';
+import { DEFAULT_CARDS } from '../../lib/default-cards';
+import { buildContactSheet, type SheetTile } from './contact-sheet';
 import { exportBoardPdf } from './export-pdf';
-import { labelFromFilename, prepareImage } from './prepare-image';
+import { labelFromFilename, prepareImage, scaleCrop } from './prepare-image';
 
 const API_URL = (process.env.LOTERIA_API_URL || 'https://loteriagenerator.com').replace(/\/$/, '');
 const TOKEN = process.env.LOTERIA_ADMIN_TOKEN;
 const IMAGE_EXTS = new Set(['.heic', '.heif', '.jpg', '.jpeg', '.png', '.webp', '.tif', '.tiff']);
 const DOWNLOAD_DIR = join(tmpdir(), 'loteria-admin');
+/** lib/generate-boards.ts: fewer completed cards than this exports a sample sheet instead of tablas. */
+const MIN_CARDS_FOR_TABLAS = 16;
 
 function requireToken(): string {
   if (!TOKEN) throw new Error('LOTERIA_ADMIN_TOKEN is not set for the loteria-admin MCP server');
@@ -86,7 +91,25 @@ const summarizeCard = (c: Card) => ({
 const cardResult = (res: { card?: Card } & Record<string, unknown>) =>
   json(res.card ? summarizeCard(res.card) : res);
 
-const server = new McpServer({ name: 'loteria-admin', version: '0.2.0' });
+const INSTRUCTIONS = `Operate the Lotería Generator admin panel (${API_URL}). The operator builds custom Lotería boards for Etsy customers on the admin account and delivers the exported PDF outside the app; customers never log in.
+
+Typical order (one board, ~54 cards):
+1. Prepare photos locally. iCloud Live Photos come as .HEIC + .MOV pairs: use the HEIC, ignore the .MOV. Name each file after its card label ("La Janet.heic"); mark unknowns "TODO(review) - …" so add_cards skips them. list_photo_folder previews the labels.
+2. create_board (photoMode "illustrated" for AI illustrations, "original" to print photos as-is), then update_board for the theme and showTitle.
+3. add_cards with the files in the customer's order. Labels come from file names. Pad a short set with add_default_cards if the customer wants classic cards.
+4. wait_for_cards, then board_contact_sheet and look at it. For a bad illustration: regenerate_card with a promptOverlay describing the fix (or imageCategory), use_original_photo, recrop_card, or replace_illustration. retry_failed_cards re-queues every errored card. Then wait_for_cards and review again.
+   Screenshots (lock screens, Instagram, browser) often carry phone chrome: crop it away with a crop on add_cards, or recrop_card then regenerate_card.
+5. Fix labels/riddles with update_cards, order with reorder_cards (every card id, new order).
+6. export_pdf kind "preview" to check tablas, then kind "set" with the boardCount the customer bought (needs 16+ completed cards, otherwise a SAMPLE sheet is exported). Exports stay under 80MB (Etsy's digital-file cap).
+
+Support: admin_overview lists open card errors on every board and recent signups. list_boards (scope "all", search by name or owner email) finds a customer's board; most card tools work on any owner's board, but add_cards, add_default_cards, recrop_card and delete_board only work on admin-owned boards.
+
+Cost: each illustration is a paid image-model call (~15-80s). Don't regenerate in loops; review the contact sheet first. delete_card is permanent; delete_board is reversible with restore_board.`;
+
+const server = new McpServer(
+  { name: 'loteria-admin', version: '0.3.0' },
+  { instructions: INSTRUCTIONS }
+);
 const id = z.string().uuid();
 
 // ---------------------------------------------------------------- boards
@@ -239,6 +262,28 @@ server.registerTool(
 );
 
 server.registerTool(
+  'delete_board',
+  {
+    title: 'Delete board',
+    description:
+      "Soft-deletes one of the admin's boards (hidden, cards and images kept). Undo with restore_board.",
+    inputSchema: { boardId: id },
+  },
+  async ({ boardId }) => json(await api('DELETE', `/api/boards/${boardId}`))
+);
+
+server.registerTool(
+  'admin_overview',
+  {
+    title: 'Admin overview',
+    description:
+      'The /admin home as data: totals (users, boards, unlocked, cards, open errors), open card errors across all boards (newest first, with board and owner), and recent signups with their latest board. Start here to find work.',
+    inputSchema: { errors: z.number().int().min(1).max(200).default(50) },
+  },
+  async ({ errors }) => json(await api('GET', `/api/admin/overview?errors=${errors}`))
+);
+
+server.registerTool(
   'retry_failed_cards',
   {
     title: 'Retry failed cards',
@@ -254,7 +299,7 @@ server.registerTool(
   {
     title: 'Export PDF',
     description:
-      'Renders and downloads a board PDF by driving the admin board page in headless Chromium (the PDFs are built in the browser). kind "set": the Loteria set (cards, tablas, caller sheet); boardCount = number of tablas. kind "preview": the preview boards PDF. Only completed cards are included. Takes ~30s to a few minutes. Returns the saved file path.',
+      'Renders and downloads a board PDF by driving the admin board page in headless Chromium (the PDFs are built in the browser). kind "set": the Loteria set (cards, tablas, caller sheet); boardCount = number of tablas. kind "preview": the preview boards PDF. Only completed cards are included, and a set needs at least 16 completed cards (one full tabla): with fewer it exports a single labeled SAMPLE sheet and ignores boardCount. Takes ~30s to a few minutes. Returns the saved file path and size.',
     inputSchema: {
       boardId: id,
       kind: z.enum(['set', 'preview']).default('set'),
@@ -262,17 +307,28 @@ server.registerTool(
       outDir: z.string().optional().describe('Defaults to ~/Downloads'),
     },
   },
-  async ({ boardId, kind, boardCount, outDir }) =>
-    json(
-      await exportBoardPdf({
-        apiUrl: API_URL,
-        token: requireToken(),
-        boardId,
-        kind,
-        boardCount,
-        outDir: outDir ?? join(homedir(), 'Downloads'),
-      })
-    )
+  async ({ boardId, kind, boardCount, outDir }) => {
+    const result = await exportBoardPdf({
+      apiUrl: API_URL,
+      token: requireToken(),
+      boardId,
+      kind,
+      boardCount,
+      outDir: outDir ?? join(homedir(), 'Downloads'),
+    });
+    const { cards } = await api<{ cards: Card[] }>('GET', `/api/boards/${boardId}/cards`);
+    const completed = cards.filter((c) => c.status === 'completed').length;
+    return json({
+      ...result,
+      mb: +(statSync(result.path).size / 1e6).toFixed(1),
+      completedCards: completed,
+      ...(kind === 'set' && completed < MIN_CARDS_FOR_TABLAS
+        ? {
+            note: `Only ${completed} completed cards: exported a SAMPLE sheet, not ${boardCount ?? 'the requested'} tablas. Tablas need ${MIN_CARDS_FOR_TABLAS}+.`,
+          }
+        : {}),
+    });
+  }
 );
 
 // ---------------------------------------------------------------- cards
@@ -317,47 +373,71 @@ server.registerTool(
   }
 );
 
+const cropShape = z.object({
+  x: z.number().int().nonnegative(),
+  y: z.number().int().nonnegative(),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+});
+
 server.registerTool(
   'add_cards',
   {
     title: 'Upload photos as cards',
     description:
-      'Uploads local photos to one of the admin\'s boards, one card each, in the order given (appended after existing cards). HEIC is converted and large photos shrunk locally first. Label defaults to the file name; a set label skips AI labeling. On an "illustrated" board each card is illustrated in the background (10-50s each); poll list_cards.',
+      'Uploads local photos to one of the admin\'s boards, one card each, in the order given (appended after existing cards; a board holds 54). HEIC is converted and large photos shrunk locally first. Per card: label (defaults to the file name; a label skips AI labeling), aiLabel (let AI name it instead), keepOriginalPhoto (photo is the card face, no illustration), crop (in the source photo\'s pixels, as displayed). On an "illustrated" board each card is illustrated in the background (10-50s each); then call wait_for_cards.',
     inputSchema: {
       boardId: id,
       cards: z
-        .array(z.object({ path: z.string(), label: z.string().max(200).optional() }))
+        .array(
+          z.object({
+            path: z.string(),
+            label: z.string().max(200).optional(),
+            aiLabel: z.boolean().optional(),
+            keepOriginalPhoto: z.boolean().optional(),
+            crop: cropShape.optional(),
+          })
+        )
         .min(1)
         .max(54),
       keepOriginalPhoto: z
         .boolean()
         .default(false)
-        .describe('Use the photo as the card face, no AI illustration.'),
+        .describe('Default for cards that do not set it.'),
     },
   },
   async ({ boardId, cards, keepOriginalPhoto }) => {
     const results: Record<string, unknown>[] = [];
-    for (const { path, label: given } of cards) {
-      const label = given?.trim() || labelFromFilename(path);
-      if (!label) {
-        results.push({ path, skipped: 'no label (TODO file); pass a label to upload it' });
+    for (const card of cards) {
+      const { path } = card;
+      const label = card.aiLabel ? '' : card.label?.trim() || labelFromFilename(path);
+      if (label === null) {
+        results.push({
+          path,
+          skipped: 'no label (TODO file); pass a label or aiLabel to upload it',
+        });
         continue;
       }
       try {
-        const { dataUrl, bytes } = await prepareImage(path);
-        const { card } = await api<{ card: Card }>('POST', `/api/boards/${boardId}/cards`, {
-          originalImageBase64: dataUrl,
-          label,
-          skipLabeling: true,
-          skipIllustration: keepOriginalPhoto,
-        });
+        const image = await prepareImage(path);
+        const { card: created } = await api<{ card: Card }>(
+          'POST',
+          `/api/boards/${boardId}/cards`,
+          {
+            originalImageBase64: image.dataUrl,
+            label,
+            skipLabeling: !card.aiLabel,
+            skipIllustration: card.keepOriginalPhoto ?? keepOriginalPhoto,
+            ...(card.crop ? { cropData: scaleCrop(card.crop, image) } : {}),
+          }
+        );
         results.push({
           path,
-          label,
-          cardId: card.id,
-          number: card.number,
-          status: card.status,
-          uploadedMb: +(bytes / 1e6).toFixed(2),
+          label: label || '(AI)',
+          cardId: created.id,
+          number: created.number,
+          status: created.status,
+          uploadedMb: +(image.bytes / 1e6).toFixed(2),
         });
       } catch (err) {
         results.push({ path, label, error: (err as Error).message });
@@ -365,6 +445,149 @@ server.registerTool(
     }
     const failed = results.filter((r) => r.error).length;
     return json({ uploaded: results.filter((r) => r.cardId).length, failed, results });
+  }
+);
+
+server.registerTool(
+  'list_default_cards',
+  {
+    title: 'List classic cards',
+    description:
+      'The built-in classic Lotería cards (El Gallo, La Dama, …) that can fill out a board with add_default_cards. Already illustrated; no AI cost.',
+    inputSchema: { search: z.string().optional() },
+  },
+  async ({ search }) => {
+    const q = search?.toLowerCase();
+    return json(
+      DEFAULT_CARDS.filter(
+        (c) => !q || c.label.toLowerCase().includes(q) || c.labelEn.toLowerCase().includes(q)
+      ).map((c) => ({ id: c.id, label: c.label, english: c.labelEn, number: c.traditionalNumber }))
+    );
+  }
+);
+
+server.registerTool(
+  'add_default_cards',
+  {
+    title: 'Add classic cards',
+    description:
+      "Appends classic cards (ids from list_default_cards) to one of the admin's boards, in the order given. They arrive completed.",
+    inputSchema: { boardId: id, defaultCardIds: z.array(z.string()).min(1).max(54) },
+  },
+  async ({ boardId, defaultCardIds }) => {
+    const res = await api<{ cards?: Card[] }>('POST', `/api/boards/${boardId}/cards/defaults`, {
+      defaultCardIds,
+    });
+    return json(res.cards ? { added: res.cards.map(summarizeCard) } : res);
+  }
+);
+
+server.registerTool(
+  'wait_for_cards',
+  {
+    title: 'Wait for cards to finish',
+    description:
+      'Polls a board every 10s until no card is processing (or the wait runs out), then returns status counts and any errored cards. Use after add_cards, regenerate_card or retry_failed_cards.',
+    inputSchema: {
+      boardId: id,
+      maxWaitSeconds: z.number().int().min(10).max(1800).default(600),
+    },
+  },
+  async ({ boardId, maxWaitSeconds }) => {
+    const started = Date.now();
+    for (;;) {
+      const { cards } = await api<{ cards: Card[] }>('GET', `/api/boards/${boardId}/cards`);
+      const counts = cards.reduce<Record<string, number>>((acc, c) => {
+        acc[c.status] = (acc[c.status] ?? 0) + 1;
+        return acc;
+      }, {});
+      const waited = Math.round((Date.now() - started) / 1000);
+      const busy = (counts.processing ?? 0) + (counts.pending ?? 0);
+      if (busy === 0 || waited >= maxWaitSeconds) {
+        return json({
+          done: busy === 0,
+          waitedSeconds: waited,
+          counts,
+          errors: cards.filter((c) => c.status === 'error').map(summarizeCard),
+        });
+      }
+      await new Promise((r) => setTimeout(r, 10_000));
+    }
+  }
+);
+
+server.registerTool(
+  'board_contact_sheet',
+  {
+    title: 'Board contact sheet',
+    description:
+      'Renders every card on a board (any owner) into one JPEG grid, each tile captioned "#number label" with non-completed statuses flagged, and returns its path. Open it to review illustrations, labels and order in one look.',
+    inputSchema: {
+      boardId: id,
+      columns: z.number().int().min(1).max(12).default(6),
+      image: z.enum(['illustration', 'original']).default('illustration'),
+    },
+  },
+  async ({ boardId, columns, image }) => {
+    const { cards } = await api<{ cards: (Card & { illustrationUrl: string | null })[] }>(
+      'GET',
+      `/api/boards/${boardId}/cards`
+    );
+    const tiles: SheetTile[] = [];
+    for (const c of cards) {
+      let bytes: Buffer | null = null;
+      try {
+        if (image === 'illustration' && c.illustrationUrl?.startsWith('/')) {
+          // Classic cards are public files, not behind the admin image proxy.
+          bytes = Buffer.from(await (await fetch(`${API_URL}${c.illustrationUrl}`)).arrayBuffer());
+        } else if (image === 'original' || c.illustrationUrl) {
+          const res = await request('GET', `/api/admin/images/${c.id}/${image}?w=480`);
+          bytes = Buffer.from(await res.arrayBuffer());
+        }
+      } catch {
+        bytes = null;
+      }
+      tiles.push({ number: c.number, label: c.label, status: c.status, image: bytes });
+    }
+    if (tiles.length === 0) return json({ cards: 0 });
+    mkdirSync(DOWNLOAD_DIR, { recursive: true });
+    const path = join(DOWNLOAD_DIR, `${boardId}-${image}-sheet.jpg`);
+    writeFileSync(path, await buildContactSheet(tiles, columns));
+    return json({ path, cards: tiles.length });
+  }
+);
+
+server.registerTool(
+  'update_cards',
+  {
+    title: 'Rename cards / set riddles in bulk',
+    description:
+      'Sets labels and/or caller-sheet riddles on many cards (any owner) in one call. An empty riddle clears it.',
+    inputSchema: {
+      updates: z
+        .array(
+          z.object({
+            cardId: id,
+            label: z.string().trim().min(1).max(200).optional(),
+            riddle: z.string().max(500).optional(),
+          })
+        )
+        .min(1)
+        .max(200),
+    },
+  },
+  async ({ updates }) => {
+    const results: Record<string, unknown>[] = [];
+    for (const { cardId, label, riddle } of updates) {
+      try {
+        if (label !== undefined) await api('PUT', `/api/admin/cards/${cardId}/label`, { label });
+        if (riddle !== undefined) await api('PUT', `/api/admin/cards/${cardId}/riddle`, { riddle });
+        results.push({ cardId, ok: true });
+      } catch (err) {
+        results.push({ cardId, error: (err as Error).message });
+      }
+    }
+    return json({ failed: results.filter((r) => r.error).length, results });
   }
 );
 
@@ -441,7 +664,7 @@ server.registerTool(
   {
     title: 'Recrop card',
     description:
-      "Sets the crop rectangle (pixels in the original photo) for a card on one of the admin's boards. Download the original with download_card_image (width 4000) to pick coordinates. crop null clears it.",
+      "Sets the crop rectangle for a card on one of the admin's boards; crop null clears it. Coordinates are pixels of the stored original photo: get its size from download_card_image (type original, width 4000). Takes effect at once on cards printing the photo (keepOriginalPhoto / use_original_photo); on illustrated cards it applies on the next regenerate_card. Good for trimming phone-screenshot chrome (status bar, browser bars).",
     inputSchema: {
       boardId: id,
       cardId: id,
@@ -503,7 +726,7 @@ server.registerTool(
   {
     title: 'Download card image',
     description:
-      "Saves a card's illustration or original photo to a local file and returns the path, so it can be viewed. width resizes server-side (default 1200).",
+      "Saves a card's illustration or original photo to a local file and returns the path, so it can be viewed. width resizes server-side (default 1200; never enlarges, so 4000 returns the stored size). Returns path, width, height.",
     inputSchema: {
       cardId: id,
       type: z.enum(['illustration', 'original']).default('illustration'),
@@ -515,8 +738,10 @@ server.registerTool(
     const ext = (res.headers.get('content-type') ?? 'image/jpeg').split('/')[1].split(';')[0];
     mkdirSync(DOWNLOAD_DIR, { recursive: true });
     const path = join(DOWNLOAD_DIR, `${cardId}-${type}.${ext === 'jpeg' ? 'jpg' : ext}`);
-    writeFileSync(path, Buffer.from(await res.arrayBuffer()));
-    return json({ path });
+    const bytes = Buffer.from(await res.arrayBuffer());
+    writeFileSync(path, bytes);
+    const meta = await sharp(bytes).metadata();
+    return json({ path, width: meta.width, height: meta.height });
   }
 );
 

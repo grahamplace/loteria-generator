@@ -48,27 +48,42 @@ export button, and saves the download.
 
 ## Tools
 
+The server sends an operator playbook as MCP `instructions` (the order of
+operations, what to check, costs), so a fresh agent can run an order from a
+plain request. Tested that way: a headless `claude -p` with only these tools
+built an 18-card board in the requested order, styled it, set a riddle and
+exported a 4-tabla set unaided.
+
+Overview:
+
+- `admin_overview` — totals, open card errors on every board (with board and owner), recent signups
+
 Boards (any owner unless noted):
 
 - `list_boards` — all boards with cards, like `/admin/boards` (`scope: "mine"` for the admin's own, incl. empty); `search` by name or owner email
 - `get_board` — settings, style, unlock and generation usage
 - `create_board` — on the admin account; starts unlocked
 - `update_board` — rename, photo mode, theme / font / borders / colors / show title (merges into current style)
-- `set_generation_limit`, `restore_board`, `retry_failed_cards`
-- `export_pdf` — `kind: "set"` (with `boardCount` tablas) or `"preview"`; saves to `~/Downloads` by default
+- `delete_board` (admin-owned, soft) / `restore_board`
+- `set_generation_limit`, `retry_failed_cards`
+- `export_pdf` — `kind: "set"` (`boardCount` tablas; needs 16+ completed cards, else a SAMPLE sheet) or `"preview"`; saves to `~/Downloads` by default
+- `board_contact_sheet` — every card in one captioned JPEG grid, for review
 
 Cards:
 
-- `list_cards` — order, status counts, errors, riddles; poll after uploads or regenerations
+- `list_cards` — order, status counts, errors, riddles
+- `wait_for_cards` — polls until nothing is processing; returns errors
 - `list_photo_folder` — preview labels from file names (`TODO(...)` files get none); uploads nothing
-- `add_cards` — upload `[{path, label?}]` in order to an admin-owned board
-- `rename_card`, `set_riddle`
+- `add_cards` — upload local photos in order to an admin-owned board; per card `label`, `aiLabel`, `keepOriginalPhoto`, `crop` (source-photo pixels)
+- `list_default_cards` / `add_default_cards` — classic cards (admin-owned boards)
+- `update_cards` (bulk labels + riddles), `rename_card`, `set_riddle`
 - `regenerate_card` — optional `promptOverlay` and `imageCategory`
-- `use_original_photo`, `replace_illustration` (local file), `recrop_card` (admin-owned boards)
+- `use_original_photo`, `replace_illustration` (local file), `recrop_card` (admin-owned boards; shows at once on photo cards, after `regenerate_card` on illustrated ones)
 - `dismiss_card_error`, `delete_card`, `reorder_cards`
-- `download_card_image` — illustration or original to a local file, to look at
+- `download_card_image` — illustration or original to a local file, with its pixel size
 
 Not covered: the user list and email campaigns (`/admin/users`) and metrics.
+Customer delivery (Etsy messages) happens outside the app.
 
 ## Rotating the token
 

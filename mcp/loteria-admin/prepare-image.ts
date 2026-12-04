@@ -41,22 +41,65 @@ async function readDecodable(path: string): Promise<Buffer> {
   }
 }
 
+export interface PreparedImage {
+  dataUrl: string;
+  bytes: number;
+  width: number;
+  height: number;
+  /** Uploaded width ÷ the source photo's (EXIF-rotated) width. */
+  scale: number;
+}
+
+export interface CropRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Maps a crop given in the source photo's pixels onto the shrunk upload, the
+ * way the admin bulk uploader does, clamped to the uploaded image.
+ */
+export function scaleCrop(
+  crop: CropRect,
+  image: Pick<PreparedImage, 'scale' | 'width' | 'height'>
+): CropRect {
+  const x = Math.min(Math.max(0, Math.round(crop.x * image.scale)), image.width - 1);
+  const y = Math.min(Math.max(0, Math.round(crop.y * image.scale)), image.height - 1);
+  return {
+    x,
+    y,
+    width: Math.max(1, Math.min(Math.round(crop.width * image.scale), image.width - x)),
+    height: Math.max(1, Math.min(Math.round(crop.height * image.scale), image.height - y)),
+  };
+}
+
 /**
  * A local photo as the `data:image/jpeg;base64,...` string POST
  * /api/boards/[id]/cards expects: EXIF-rotated, HEIC converted, and shrunk
  * until it fits the server's upload cap.
  */
-export async function prepareImage(path: string): Promise<{ dataUrl: string; bytes: number }> {
+export async function prepareImage(path: string): Promise<PreparedImage> {
   const input = await readDecodable(path);
+  const meta = await sharp(input).metadata();
+  // Width as displayed (EXIF orientations 5-8 are rotated 90°), the frame crop coordinates use.
+  const sourceWidth = (meta.orientation ?? 1) >= 5 ? meta.height! : meta.width!;
   for (const [maxSide, quality] of ENCODE_STEPS) {
-    const jpeg = await sharp(input)
+    const { data, info } = await sharp(input)
       .rotate()
       .resize(maxSide, maxSide, { fit: 'inside', withoutEnlargement: true })
       .flatten({ background: '#ffffff' })
       .jpeg({ quality, mozjpeg: true })
-      .toBuffer();
-    if (jpeg.length <= MAX_UPLOAD_BYTES) {
-      return { dataUrl: `data:image/jpeg;base64,${jpeg.toString('base64')}`, bytes: jpeg.length };
+      .toBuffer({ resolveWithObject: true });
+    if (data.length <= MAX_UPLOAD_BYTES) {
+      return {
+        dataUrl: `data:image/jpeg;base64,${data.toString('base64')}`,
+        bytes: data.length,
+        width: info.width,
+        height: info.height,
+        scale: info.width / sourceWidth,
+      };
     }
   }
   throw new Error(`${basename(path)} is still over ${MAX_UPLOAD_BYTES} bytes at the smallest size`);
