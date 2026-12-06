@@ -30,6 +30,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { Check, DollarSign, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -43,6 +44,7 @@ interface UserRow {
   boardCount: number;
   cardCount: number;
   paidBoardCount: number;
+  banned: boolean;
   createdAt: string;
   sentEmails: SentEmail[];
 }
@@ -314,6 +316,11 @@ export function UserSearch({
                     <Link href={`/admin/users/${u.id}`} className="text-sm hover:underline">
                       {u.email}
                     </Link>
+                    {u.banned && (
+                      <Badge variant="destructive" className="ml-2">
+                        Banned
+                      </Badge>
+                    )}
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-sm">{u.name}</TableCell>
                   <TableCell className="text-center">
