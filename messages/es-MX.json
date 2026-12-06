@@ -217,6 +217,7 @@
       "resetSuccess": "Contraseña actualizada. Inicia sesión con tu nueva contraseña.",
       "errors": {
         "invalidCredentials": "Correo o contraseña incorrectos.",
+        "accountBanned": "Esta cuenta ha sido suspendida.",
         "rateLimited": "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
         "unexpectedError": "Ocurrió un error inesperado",
         "googleSignInFailed": "No se pudo iniciar sesión con Google"

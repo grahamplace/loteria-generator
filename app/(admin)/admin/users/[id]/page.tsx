@@ -17,6 +17,8 @@ import Link from 'next/link';
 import { getGenerationLimit } from '@/db/schema';
 import { describeBoardPayment } from '@/lib/admin-metrics';
 import { ExportedCell } from '../../components/board-list';
+import { BanUserButton } from '../../components/ban-user-button';
+import { isAdminEmail } from '@/lib/admin';
 
 async function getUser(id: string) {
   const result = await db.query.user.findFirst({
@@ -25,12 +27,12 @@ async function getUser(id: string) {
   return result ?? null;
 }
 
-async function getOpenAIBlockedAt(userId: string) {
+async function getProfileFlags(userId: string) {
   const row = await db.query.userProfiles.findFirst({
     where: eq(userProfiles.id, userId),
-    columns: { openaiBlockedAt: true },
+    columns: { openaiBlockedAt: true, bannedAt: true },
   });
-  return row?.openaiBlockedAt ?? null;
+  return { openaiBlockedAt: row?.openaiBlockedAt ?? null, bannedAt: row?.bannedAt ?? null };
 }
 
 async function getUserAccounts(userId: string) {
@@ -75,11 +77,11 @@ async function getUserBoards(userId: string) {
 
 export default async function AdminUserDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [userData, accounts, userBoards, openaiBlockedAt] = await Promise.all([
+  const [userData, accounts, userBoards, { openaiBlockedAt, bannedAt }] = await Promise.all([
     getUser(id),
     getUserAccounts(id),
     getUserBoards(id),
-    getOpenAIBlockedAt(id),
+    getProfileFlags(id),
   ]);
 
   if (!userData) {
@@ -100,7 +102,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
           <CardTitle className="text-sm font-medium">User Info</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {userData.image && (
               <Image
                 src={userData.image}
@@ -121,6 +123,14 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
               <Badge variant="destructive">
                 Blocked by OpenAI {openaiBlockedAt.toLocaleDateString()}
               </Badge>
+            )}
+            {bannedAt && (
+              <Badge variant="destructive">Banned {bannedAt.toLocaleDateString()}</Badge>
+            )}
+            {!isAdminEmail(userData.email) && (
+              <div className="ml-auto">
+                <BanUserButton userId={userData.id} banned={bannedAt != null} />
+              </div>
             )}
           </div>
           <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-3">

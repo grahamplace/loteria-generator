@@ -33,6 +33,8 @@ const { isOpenAIBlocked, markOpenAIBlocked } = vi.hoisted(() => ({
   markOpenAIBlocked: vi.fn(),
 }));
 vi.mock('@/lib/openai-blocked', () => ({ isOpenAIBlocked, markOpenAIBlocked }));
+const { isUserBanned } = vi.hoisted(() => ({ isUserBanned: vi.fn(async () => false) }));
+vi.mock('@/lib/user-ban', () => ({ isUserBanned }));
 vi.mock('@/lib/sheet-split-ai', () => ({ toSheetDataUrl, detectSheet, extractSheet }));
 vi.mock('@/lib/sheet-split-run', () => ({ splitSheetCard }));
 vi.mock('@/lib/admin', () => ({
@@ -693,6 +695,14 @@ describe('generate-card-artwork OpenAI-blocked user', () => {
     userId: 'u1',
     originalImageUrl: 'https://blob/o.png',
   };
+
+  it('stops a banned user before any work, photo-only jobs included', async () => {
+    isUserBanned.mockResolvedValueOnce(true);
+    const { step } = makeStep();
+    const run = captured.handler!({ event: { data: { ...data, skipIllustration: true } }, step });
+    await expect(run).rejects.toThrow('user is banned');
+    expect(chatCreate).not.toHaveBeenCalled();
+  });
 
   it('makes no AI calls and fails without retrying', async () => {
     isOpenAIBlocked.mockResolvedValue(true);

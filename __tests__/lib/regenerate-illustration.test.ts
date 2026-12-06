@@ -12,6 +12,8 @@ const { captured, updateSetSpy, cardsFindFirst, chatCreate, imagesEdit } = vi.ho
 
 const { isOpenAIBlocked } = vi.hoisted(() => ({ isOpenAIBlocked: vi.fn() }));
 vi.mock('@/lib/openai-blocked', () => ({ isOpenAIBlocked, markOpenAIBlocked: vi.fn() }));
+const { isUserBanned } = vi.hoisted(() => ({ isUserBanned: vi.fn(async () => false) }));
+vi.mock('@/lib/user-ban', () => ({ isUserBanned }));
 
 const { extractCrop } = vi.hoisted(() => ({ extractCrop: vi.fn(async (b: Buffer) => b) }));
 vi.mock('@/lib/crop-region', () => ({ extractCrop }));
@@ -116,6 +118,12 @@ describe('regenerate-illustration', () => {
     cardsFindFirst.mockResolvedValue({ cropData: null, preserveOriginal: false });
     await runRegenerate();
     expect(imagesEdit.mock.calls[0][0]).toMatchObject({ safety_identifier: 'u1' });
+  });
+
+  it('makes no AI call for a banned user', async () => {
+    isUserBanned.mockResolvedValueOnce(true);
+    await expect(runRegenerate()).rejects.toBeInstanceOf(NonRetriableError);
+    expect(imagesEdit).not.toHaveBeenCalled();
   });
 
   it('makes no AI call for an OpenAI-blocked user', async () => {

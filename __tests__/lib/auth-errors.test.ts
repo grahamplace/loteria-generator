@@ -28,6 +28,12 @@ describe('signUpErrorKey', () => {
 });
 
 describe('signInErrorKey', () => {
+  it('names a ban, which better-auth only reports after the password checks out', () => {
+    expect(signInErrorKey({ status: 403, code: 'BANNED_USER', message: 'Account suspended' })).toBe(
+      'accountBanned'
+    );
+  });
+
   it('maps any 4xx credential rejection to one message', () => {
     expect(signInErrorKey({ status: 401, code: 'INVALID_EMAIL_OR_PASSWORD' })).toBe(
       'invalidCredentials'

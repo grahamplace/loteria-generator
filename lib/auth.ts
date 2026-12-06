@@ -1,13 +1,15 @@
 import { after } from 'next/server';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { createAuthMiddleware } from 'better-auth/api';
+import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { nextCookies } from 'better-auth/next-js';
 import { oAuthProxy } from 'better-auth/plugins';
 import { db } from '@/db';
 import * as schema from '@/db/schema';
 import { sendPasswordResetEmail } from '@/lib/email/send-password-reset';
 import { assertSignUpEmailIsAvailable } from '@/lib/signup-enumeration-guard';
+import { BANNED_USER_CODE } from '@/lib/auth-errors';
+import { isUserBanned } from '@/lib/user-ban';
 
 /**
  * Give every brand-new user a board, immediately.
@@ -140,6 +142,25 @@ export const auth = betterAuth({
       create: {
         after: async (user) => {
           await createFirstBoardForNewUser(user);
+        },
+      },
+    },
+    session: {
+      create: {
+        // Banned users can't sign in (lib/user-ban.ts). Same approach as
+        // better-auth's admin plugin: OAuth callbacks are browser redirects,
+        // so send those to the sign-in page; email sign-in gets a 403 the page
+        // maps by code.
+        before: async (newSession, ctx) => {
+          if (!(await isUserBanned(newSession.userId))) return;
+          if (ctx && /^\/(callback|oauth2\/callback|oauth-proxy-callback)/.test(ctx.path)) {
+            const origin = new URL(ctx.context.baseURL).origin;
+            throw ctx.redirect(`${origin}/sign-in?error=banned`);
+          }
+          throw new APIError('FORBIDDEN', {
+            message: 'Account suspended',
+            code: BANNED_USER_CODE,
+          });
         },
       },
     },

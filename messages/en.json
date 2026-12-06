@@ -211,6 +211,7 @@
       "resetSuccess": "Password updated. Sign in with your new password.",
       "errors": {
         "invalidCredentials": "Incorrect email or password.",
+        "accountBanned": "This account has been suspended.",
         "rateLimited": "Too many attempts. Wait a minute and try again.",
         "unexpectedError": "An unexpected error occurred",
         "googleSignInFailed": "Failed to sign in with Google"

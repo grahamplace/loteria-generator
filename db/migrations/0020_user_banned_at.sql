@@ -1,0 +1,1 @@
+ALTER TABLE "user_profiles" ADD COLUMN "banned_at" timestamp with time zone;

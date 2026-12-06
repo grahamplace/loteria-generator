@@ -37,7 +37,11 @@ export default function SignInPage() {
   );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  // Google sign-in for a banned user lands back here with ?error=banned
+  // (session.create hook in lib/auth.ts).
+  const [error, setError] = useState(() =>
+    searchParams.get('error') === 'banned' ? t('errors.accountBanned') : ''
+  );
   const [isLoading, setIsLoading] = useState(false);
   // Was read from window.location in a useEffect to keep this page out of a
   // Suspense boundary. It is inside one now (for ?callbackUrl= above), so the
