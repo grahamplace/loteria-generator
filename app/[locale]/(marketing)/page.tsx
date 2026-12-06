@@ -21,7 +21,7 @@ import {
   FAQJsonLd,
   HowToJsonLd,
 } from '@/components/json-ld';
-import { BOARD_UNLOCK_PRICE_CENTS, unlockPriceDisplay } from '@/lib/constants';
+import { BOARD_UNLOCK_PRICE_CENTS, FREE_BOARD_LIMIT, unlockPriceDisplay } from '@/lib/constants';
 
 export async function generateMetadata({
   params,
@@ -94,7 +94,9 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
 
   const faqs = (tFaq.raw('items') as Array<{ question: string; answer: string }>).map((item) => ({
     question: item.question,
-    answer: item.answer.replaceAll('{price}', unlockPriceDisplay(locale)),
+    answer: item.answer
+      .replaceAll('{price}', unlockPriceDisplay(locale))
+      .replaceAll('{freeBoards}', String(FREE_BOARD_LIMIT)),
   }));
 
   const freeFeatures = tPricing.raw('free.features') as string[];

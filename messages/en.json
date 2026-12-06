@@ -137,7 +137,7 @@
         },
         {
           "question": "Is there a subscription or recurring fee?",
-          "answer": "No subscriptions. Every set includes themes, both photo modes, and repeated exports. Pay {price} once to raise one set’s card limit from 4 to 54; create additional free sets whenever you like."
+          "answer": "No subscriptions. Every set includes themes, both photo modes, and repeated exports. Pay {price} once to raise one set’s card limit from 4 to 54; you can create up to {freeBoards} free sets."
         }
       ]
     },
@@ -163,7 +163,7 @@
       "softwareFreeOfferDescription": "Up to 4 cards, all themes, original-photo or illustrated mode, repeat sample PDF exports",
       "softwareUnlockedOfferName": "Unlocked Board",
       "softwareUnlockedOfferDescription": "Up to 54 cards per set; unlocking raises the card limit",
-      "softwareFeatures": ["All occasion themes included", "Illustrated or original photos", "Editable card names and original-photo crops", "Repeated printable PDF exports", "Additional free sets"],
+      "softwareFeatures": ["All occasion themes included", "Illustrated or original photos", "Editable card names and original-photo crops", "Repeated printable PDF exports"],
       "howToName": "How to Create Custom Lotería Cards",
       "howToDescription": "Learn how to create personalized Mexican Lotería cards from your photos in just a few simple steps.",
       "howToSteps": [
@@ -752,6 +752,7 @@
       "continue": "Continue to my set",
       "working": "Preparing your set…",
       "error": "Could not prepare the set. Please try again.",
+      "limitReached": "You’ve used your {limit} free sets. Unlock a set to create more, or apply this theme to one below.",
       "retry": "Try again"
     }
   },
@@ -770,6 +771,7 @@
     "loadError": "Your other boards couldn’t load.",
     "retry": "Try again",
     "createError": "Couldn’t create the board. Please try again.",
+    "limitReached": "You’ve used your {limit} free boards. Unlock a board to create more.",
     "deleteError": "Couldn’t delete the board. Please try again.",
     "deleted": "Board deleted",
     "signOutError": "Couldn’t sign out. Please try again.",

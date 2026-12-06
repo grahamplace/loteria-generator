@@ -6,6 +6,8 @@ import { getTheme, type ThemeId, type PhotoMode } from '@/lib/themes/presets';
 import { presetBoardStyle } from '@/lib/themes/render-style';
 import { Button } from '@/components/ui/button';
 import posthog from 'posthog-js';
+import { FREE_BOARD_LIMIT } from '@/lib/constants';
+import { BOARD_LIMIT_REACHED } from '@/lib/boards/board-limit-code';
 
 export function ThemeEntry({
   theme,
@@ -38,7 +40,15 @@ export function ThemeEntry({
           photoMode,
         }),
       });
-      if (!response.ok) throw new Error('Could not prepare set');
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        if (data.code === BOARD_LIMIT_REACHED) {
+          setError(t('limitReached', { limit: FREE_BOARD_LIMIT }));
+          setBusy(false);
+          return;
+        }
+        throw new Error('Could not prepare set');
+      }
       const { board } = await response.json();
       posthog.capture('theme_set_started', {
         theme,

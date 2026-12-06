@@ -6,6 +6,8 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { Board, BoardStyleOptions } from '@/db/schema';
 import type { PhotoMode } from '@/lib/themes/presets';
+import { FREE_BOARD_LIMIT } from '@/lib/constants';
+import { BOARD_LIMIT_REACHED } from '@/lib/boards/board-limit-code';
 
 interface BoardSummary {
   id: string;
@@ -76,8 +78,11 @@ export function useBoards(enabled = true): UseBoardsReturn {
         });
 
         if (!response.ok) {
-          const data = await response.json();
-
+          const data = await response.json().catch(() => ({}));
+          if (data.code === BOARD_LIMIT_REACHED) {
+            toast.error(t('limitReached', { limit: FREE_BOARD_LIMIT }));
+            return null;
+          }
           throw new Error(data.error || 'Failed to create board');
         }
 

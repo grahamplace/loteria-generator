@@ -137,7 +137,7 @@
         },
         {
           "question": "¿Hay alguna suscripción o cobro recurrente?",
-          "answer": "Sin suscripciones. Cada juego incluye temas, ambos modos de foto y exportaciones repetidas. Paga {price} una sola vez para aumentar el límite de un juego de 4 a 54 cartas; puedes crear más juegos gratis cuando quieras."
+          "answer": "Sin suscripciones. Cada juego incluye temas, ambos modos de foto y exportaciones repetidas. Paga {price} una sola vez para aumentar el límite de un juego de 4 a 54 cartas; puedes crear hasta {freeBoards} juegos gratis."
         }
       ]
     },
@@ -163,13 +163,7 @@
       "softwareFreeOfferDescription": "Hasta 4 cartas, todos los temas, fotos originales o ilustraciones y exportaciones repetidas de muestras PDF",
       "softwareUnlockedOfferName": "Lotería completa desbloqueada",
       "softwareUnlockedOfferDescription": "Hasta 54 cartas por juego; desbloquear aumenta el límite de cartas",
-      "softwareFeatures": [
-        "Todos los temas incluidos",
-        "Ilustraciones o fotos originales",
-        "Nombres editables y recorte de fotos originales",
-        "Exportaciones repetidas de PDF imprimibles",
-        "Juegos adicionales gratis"
-      ],
+      "softwareFeatures": ["Todos los temas incluidos", "Ilustraciones o fotos originales", "Nombres editables y recorte de fotos originales", "Exportaciones repetidas de PDF imprimibles"],
       "howToName": "Cómo crear cartas de Lotería personalizadas",
       "howToDescription": "Aprende a crear cartas de Lotería mexicana personalizadas con tus fotos en unos pocos pasos sencillos.",
       "howToSteps": [
@@ -758,6 +752,7 @@
       "continue": "Continuar a mi juego",
       "working": "Preparando tu juego…",
       "error": "No se pudo preparar el juego. Inténtalo de nuevo.",
+      "limitReached": "Ya usaste tus {limit} juegos gratis. Desbloquea un juego para crear más o aplica este tema a uno de abajo.",
       "retry": "Intentar de nuevo"
     }
   },
@@ -776,6 +771,7 @@
     "loadError": "No se pudieron cargar tus otros tableros.",
     "retry": "Intentar de nuevo",
     "createError": "No se pudo crear el tablero. Intenta de nuevo.",
+    "limitReached": "Ya usaste tus {limit} tableros gratis. Desbloquea un tablero para crear más.",
     "deleteError": "No se pudo eliminar el tablero. Intenta de nuevo.",
     "deleted": "Tablero eliminado",
     "signOutError": "No se pudo cerrar sesión. Intenta de nuevo.",

@@ -37,6 +37,7 @@
     "backfill:payments": "tsx scripts/metrics-backfill/payments.ts",
     "backfill:exports": "tsx scripts/metrics-backfill/exports-posthog.ts",
     "eval:classify": "tsx --env-file=.env.local scripts/image-eval/classify.ts",
+    "live-photo:still": "tsx scripts/live-photo-still/extract.ts",
     "mcp:admin": "tsx mcp/loteria-admin/server.ts"
   },
   "dependencies": {
