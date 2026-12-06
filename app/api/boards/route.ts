@@ -6,6 +6,11 @@ import { and, eq, desc, isNull } from 'drizzle-orm';
 import { createBoardSchema } from '@/lib/validations';
 import { isAdminEmail } from '@/lib/admin';
 import { DEFAULT_BOARD_NAME } from '@/lib/constants';
+import {
+  BOARD_LIMIT_REACHED,
+  findFreeBoards,
+  isAtFreeBoardLimit,
+} from '@/lib/boards/free-board-limit';
 
 /**
  * GET /api/boards - List all boards for the current user
@@ -87,6 +92,16 @@ export async function POST(request: NextRequest) {
     }
     const { name, styleOptions, photoMode } = parsed.data;
     const isAdmin = isAdminEmail(session.user.email);
+
+    // Cap free boards so a user can't farm free generations across many boards.
+    // Two near-simultaneous requests can both pass this check; that overshoot
+    // is small and not worth a lock.
+    if (!isAdmin && isAtFreeBoardLimit(await findFreeBoards(session.user.id))) {
+      return NextResponse.json(
+        { error: 'Board limit reached', code: BOARD_LIMIT_REACHED },
+        { status: 403 }
+      );
+    }
 
     // Ensure user profile exists
     const existingProfile = await db.query.userProfiles.findFirst({

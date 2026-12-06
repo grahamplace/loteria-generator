@@ -70,6 +70,20 @@ describe('POST /api/boards admin behavior', () => {
     expect(res.status).toBe(201);
     expect(insertValuesSpy).toHaveBeenCalledWith(expect.objectContaining({ isUnlocked: false }));
   });
+
+  it('non-admin at the free board limit gets BOARD_LIMIT_REACHED', async () => {
+    vi.mocked(auth.api.getSession).mockResolvedValue(USER as never);
+    // Deleted free boards count toward the limit.
+    boardsFindMany.mockResolvedValue([
+      { id: 'a', deletedAt: null },
+      { id: 'b', deletedAt: new Date() },
+    ]);
+
+    const res = await POST(makeReq({ name: 'Third' }));
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: 'BOARD_LIMIT_REACHED' });
+    expect(insertValuesSpy).not.toHaveBeenCalled();
+  });
 });
 
 describe('GET /api/boards dashboard summaries', () => {

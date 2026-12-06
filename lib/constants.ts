@@ -1,6 +1,11 @@
 export const FREE_CARD_LIMIT = 4;
 export const TOTAL_CARD_COUNT = 54;
 
+// Most free (never-unlocked) boards a user can ever create. Deleted boards still
+// count: their free generations were already spent, so delete-and-recreate must
+// not hand out fresh ones. Unlocked boards never count.
+export const FREE_BOARD_LIMIT = 2;
+
 // Default name for an auto-created board (new-user first board + dashboard "New Board").
 export const DEFAULT_BOARD_NAME = 'My Loteria Board';
 
