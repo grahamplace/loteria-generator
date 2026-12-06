@@ -31,6 +31,7 @@ import { safetyIdentifier } from '@/lib/openai-safety';
 import { stopIfContentBlocked } from '@/lib/inngest/content-blocked';
 import { IDENTIFIER_BLOCKED_PREFIX } from '@/lib/generation-error';
 import { isOpenAIBlocked, markOpenAIBlocked } from '@/lib/openai-blocked';
+import { isUserBanned } from '@/lib/user-ban';
 import {
   LABEL_MODEL,
   LABEL_REASONING_EFFORT,
@@ -95,6 +96,11 @@ export const generateCardArtwork = inngest.createFunction(
     let { originalImageUrl, skipLabeling } = event.data;
     const ch = cardChannel({ cardId });
     let fromSheet = Boolean(event.data.fromSheet);
+
+    // Admin-banned users get no jobs at all (lib/user-ban.ts).
+    if (await step.run('check-banned', () => isUserBanned(userId))) {
+      throw new NonRetriableError('user is banned');
+    }
 
     // A blocked user gets no AI calls: each one would fail and count against
     // the org. The original photo still works, so photo-only jobs go ahead.

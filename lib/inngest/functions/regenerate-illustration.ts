@@ -17,6 +17,7 @@ import { safetyIdentifier } from '@/lib/openai-safety';
 import { stopIfContentBlocked } from '@/lib/inngest/content-blocked';
 import { IDENTIFIER_BLOCKED_PREFIX } from '@/lib/generation-error';
 import { isOpenAIBlocked, markOpenAIBlocked } from '@/lib/openai-blocked';
+import { isUserBanned } from '@/lib/user-ban';
 import { withSheetOverlay } from '@/lib/sheet-split';
 
 const openai = new OpenAI({
@@ -68,6 +69,11 @@ export const regenerateIllustration = inngest.createFunction(
   async ({ event, step }) => {
     const { cardId, boardId, userId, originalImageUrl, promptOverlay } = event.data;
     const ch = cardChannel({ cardId });
+
+    // Admin-banned users get no jobs at all (lib/user-ban.ts).
+    if (await step.run('check-banned', () => isUserBanned(userId))) {
+      throw new NonRetriableError('user is banned');
+    }
 
     if (await step.run('check-openai-blocked', () => isOpenAIBlocked(userId))) {
       throw new NonRetriableError(`${IDENTIFIER_BLOCKED_PREFIX}user is blocked by OpenAI`);

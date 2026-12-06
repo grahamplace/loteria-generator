@@ -17,8 +17,15 @@ export type AuthClientError =
   | null
   | undefined;
 
+/** Code on a sign-in refused because the admin banned the user (lib/user-ban.ts). */
+export const BANNED_USER_CODE = 'BANNED_USER';
+
 export type SignUpErrorKey = 'rateLimited' | 'signUpFailed';
-export type SignInErrorKey = 'rateLimited' | 'invalidCredentials' | 'unexpectedError';
+export type SignInErrorKey =
+  | 'rateLimited'
+  | 'accountBanned'
+  | 'invalidCredentials'
+  | 'unexpectedError';
 
 function isRateLimited(error: AuthClientError): boolean {
   return error?.status === 429;
@@ -30,6 +37,9 @@ export function signUpErrorKey(error: AuthClientError): SignUpErrorKey {
 
 export function signInErrorKey(error: AuthClientError): SignInErrorKey {
   if (isRateLimited(error)) return 'rateLimited';
+  // Only reachable after the password checked out, so naming the ban leaks
+  // nothing about which emails have accounts.
+  if (error?.code === BANNED_USER_CODE) return 'accountBanned';
   const status = error?.status;
   // better-auth answers both "no such user" and "wrong password" with
   // INVALID_EMAIL_OR_PASSWORD, so one message covers every client-side

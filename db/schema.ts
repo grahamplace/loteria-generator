@@ -79,6 +79,9 @@ export const userProfiles = pgTable('user_profiles', {
   // When OpenAI blocked this user's safety_identifier. The block is permanent
   // on OpenAI's side, so no AI call is made for them once this is set.
   openaiBlockedAt: timestamp('openai_blocked_at', { withTimezone: true }),
+  // When the admin banned this user. null = not banned. A banned user can't
+  // sign in, has no sessions, and gets no generation jobs. See lib/user-ban.ts.
+  bannedAt: timestamp('banned_at', { withTimezone: true }),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
