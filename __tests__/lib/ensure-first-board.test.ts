@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { DEFAULT_BOARD_NAME } from '@/lib/constants';
 
-const { boardsFindMany, insertValuesSpy } = vi.hoisted(() => ({
+const { boardsFindMany, insertValuesSpy, updateSetSpy } = vi.hoisted(() => ({
   boardsFindMany: vi.fn(),
   insertValuesSpy: vi.fn(),
+  updateSetSpy: vi.fn(),
 }));
 
 vi.mock('@/db', () => ({
@@ -11,6 +12,12 @@ vi.mock('@/db', () => ({
     query: {
       boards: { findMany: (...a: unknown[]) => boardsFindMany(...a) },
     },
+    update: () => ({
+      set: (v: Record<string, unknown>) => {
+        updateSetSpy(v);
+        return { where: () => Promise.resolve() };
+      },
+    }),
     insert: () => ({
       values: (v: Record<string, unknown>) => {
         insertValuesSpy(v);
@@ -43,6 +50,21 @@ beforeEach(() => {
 });
 
 describe('ensureFirstBoard', () => {
+  it('restores the latest deleted free board instead of creating past the limit', async () => {
+    boardsFindMany
+      .mockResolvedValueOnce([]) // no live boards
+      .mockResolvedValueOnce([
+        { id: 'deleted-newest', deletedAt: new Date() },
+        { id: 'deleted-older', deletedAt: new Date() },
+      ]);
+
+    const result = await ensureFirstBoard(USER);
+
+    expect(result).toEqual({ boardId: 'deleted-newest', created: false, boardCount: 1 });
+    expect(updateSetSpy).toHaveBeenCalledWith({ deletedAt: null });
+    expect(insertValuesSpy).not.toHaveBeenCalled();
+  });
+
   it('returns the most recent existing board without creating one', async () => {
     boardsFindMany.mockResolvedValue([{ id: 'board-newest' }, { id: 'board-older' }]);
 

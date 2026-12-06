@@ -2,6 +2,7 @@ import { and, eq, desc, isNull } from 'drizzle-orm';
 import { db, boards, userProfiles } from '@/db';
 import { isAdminEmail } from '@/lib/admin';
 import { DEFAULT_BOARD_NAME } from '@/lib/constants';
+import { findFreeBoards, isAtFreeBoardLimit } from '@/lib/boards/free-board-limit';
 
 export interface EnsureFirstBoardResult {
   boardId: string;
@@ -24,7 +25,9 @@ export interface EnsureFirstBoardResult {
  *   who signed up before the hook existed.
  *
  * Idempotent: if the user already has boards it returns their most recent one
- * and creates nothing, so it is safe to hit on any post-auth redirect.
+ * and creates nothing, so it is safe to hit on any post-auth redirect. If they
+ * have none left but are at FREE_BOARD_LIMIT, it restores their latest deleted
+ * free board instead of creating one.
  */
 export async function ensureFirstBoard(
   user: { id: string; email?: string | null },
@@ -43,6 +46,17 @@ export async function ensureFirstBoard(
       created: false,
       boardCount: existing.length,
     };
+  }
+
+  // A user who deleted every board after using up their free boards gets their
+  // most recent one back instead of a new one, so delete-all can't reset the cap.
+  if (!isAdminEmail(user.email)) {
+    const freeBoards = await findFreeBoards(user.id);
+    if (isAtFreeBoardLimit(freeBoards)) {
+      const [restore] = freeBoards;
+      await db.update(boards).set({ deletedAt: null }).where(eq(boards.id, restore.id));
+      return { boardId: restore.id, created: false, boardCount: 1 };
+    }
   }
 
   // Ensure the user profile row exists (mirrors POST /api/boards).
