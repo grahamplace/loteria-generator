@@ -41,7 +41,7 @@ describe('prepareImage', () => {
     expect(bytes).toBeLessThanOrEqual(MAX_UPLOAD_BYTES);
     const meta = await sharp(Buffer.from(dataUrl.split(',')[1], 'base64')).metadata();
     expect(Math.max(meta.width!, meta.height!)).toBeLessThanOrEqual(3000);
-  });
+  }, 30_000); // encodes a 4000px image up to 4 times; slow on CI runners
 });
 
 describe('scaleCrop', () => {
