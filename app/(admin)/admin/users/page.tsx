@@ -22,6 +22,10 @@ async function getUsers() {
         sql<number>`(select count(*) from boards where boards.user_id = "user"."id" and boards.is_unlocked = true)`.as(
           'paid_board_count'
         ),
+      banned:
+        sql<boolean>`exists(select 1 from user_profiles p where p.id = "user"."id" and p.banned_at is not null)`.as(
+          'banned'
+        ),
       // Every lifecycle email this user has received, newest first. The admin
       // table used to get only a bare array of types, which could not say when
       // an email went out or whether it actually sent.
@@ -44,6 +48,7 @@ async function getUsers() {
     boardCount: Number(u.boardCount),
     cardCount: Number(u.cardCount),
     paidBoardCount: Number(u.paidBoardCount),
+    banned: Boolean(u.banned),
     createdAt: u.createdAt.toISOString(),
     sentEmails: Array.isArray(u.sentEmails) ? u.sentEmails : [],
   }));

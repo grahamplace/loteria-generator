@@ -19,6 +19,7 @@ const users = [
     boardCount: 0,
     cardCount: 0,
     paidBoardCount: 0,
+    banned: false,
     createdAt: '2026-01-02T00:00:00.000Z',
     sentEmails: [],
   },
@@ -29,6 +30,7 @@ const users = [
     boardCount: 2,
     cardCount: 9,
     paidBoardCount: 1,
+    banned: true,
     createdAt: '2026-01-03T00:00:00.000Z',
     sentEmails: [],
   },
@@ -39,6 +41,7 @@ const users = [
     boardCount: 0,
     cardCount: 0,
     paidBoardCount: 0,
+    banned: false,
     createdAt: '2026-01-04T00:00:00.000Z',
     sentEmails: [],
   },
@@ -49,6 +52,7 @@ const users = [
     boardCount: 1,
     cardCount: 0,
     paidBoardCount: 0,
+    banned: false,
     createdAt: '2026-01-05T00:00:00.000Z',
     sentEmails: [],
   },
@@ -155,5 +159,14 @@ describe('UserSearch — board-but-no-cards filter', () => {
 
     const table = screen.getByRole('table');
     expect(within(table).getByText('No users with a board and no cards')).toBeInTheDocument();
+  });
+});
+
+describe('UserSearch — bans', () => {
+  it('marks banned users in their row and no one else', () => {
+    render(<UserSearch users={users} templateOptions={templateOptions} />);
+    const bannedRow = screen.getByRole('link', { name: 'active@example.com' }).closest('tr')!;
+    expect(within(bannedRow).getByText('Banned')).toBeInTheDocument();
+    expect(screen.getAllByText('Banned')).toHaveLength(1);
   });
 });
