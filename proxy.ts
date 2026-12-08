@@ -87,7 +87,10 @@ export async function proxy(request: NextRequest) {
       pathname.startsWith('/api/boards') ||
       pathname.startsWith('/api/account') ||
       (pathname.startsWith('/api/stripe') && !pathname.startsWith('/api/stripe/webhook'));
-    if (isProtectedApiRoute && !getSessionToken(request)) {
+    // Cheap pre-filter only. Bearer requests (the admin MCP server) pass
+    // through; the route verifies the token itself (lib/api-session.ts).
+    const hasBearer = /^Bearer\s/i.test(request.headers.get('authorization') ?? '');
+    if (isProtectedApiRoute && !getSessionToken(request) && !hasBearer) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     return NextResponse.next();

@@ -37,7 +37,8 @@
     "backfill:payments": "tsx scripts/metrics-backfill/payments.ts",
     "backfill:exports": "tsx scripts/metrics-backfill/exports-posthog.ts",
     "eval:classify": "tsx --env-file=.env.local scripts/image-eval/classify.ts",
-    "live-photo:still": "tsx scripts/live-photo-still/extract.ts"
+    "live-photo:still": "tsx scripts/live-photo-still/extract.ts",
+    "mcp:admin": "tsx mcp/loteria-admin/server.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -120,6 +121,7 @@
   "devDependencies": {
     "@anthropic-ai/sdk": "^0.132.0",
     "@eslint/js": "^9.39.2",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@napi-rs/canvas": "^1.0.10",
     "@next/eslint-plugin-next": "^16.1.4",
     "@playwright/test": "^1.59.1",
