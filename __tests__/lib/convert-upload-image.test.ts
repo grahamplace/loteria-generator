@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest';
 import sharp from 'sharp';
 
 const { heicTo } = vi.hoisted(() => ({ heicTo: vi.fn() }));
@@ -10,6 +10,7 @@ import {
   isUploadCandidate,
   needsConversion,
   sniffConvertibleKind,
+  svgRasterSize,
   CONVERTIBLE_IMAGE_ACCEPT,
 } from '@/lib/convert-upload-image';
 import { MAX_UPLOAD_BYTES } from '@/lib/upload-limits';
@@ -28,6 +29,8 @@ describe('convertibleKind', () => {
     ['IMG_0001.HEIC', '', 'heic'],
     ['scan.tif', 'image/tiff', 'tiff'],
     ['scan.TIFF', '', 'tiff'],
+    ['logo.svg', 'image/svg+xml', 'svg'],
+    ['Logo.SVG', '', 'svg'],
     ['photo.jpg', 'image/jpeg', null],
     ['photo.avif', 'image/avif', null],
   ])('%s (%s) → %s', (name, type, kind) => {
@@ -88,8 +91,31 @@ describe('needsConversion', () => {
 describe('CONVERTIBLE_IMAGE_ACCEPT', () => {
   it('lists extensions so pickers show type-less HEIC/TIFF files', () => {
     expect(CONVERTIBLE_IMAGE_ACCEPT.split(',')).toEqual(
-      expect.arrayContaining(['.heic', '.heif', '.tif', '.tiff'])
+      expect.arrayContaining(['.heic', '.heif', '.tif', '.tiff', '.svg'])
     );
+  });
+});
+
+describe('svgRasterSize', () => {
+  const attrs = (
+    viewBox: string | null,
+    width: string | null = null,
+    height: string | null = null
+  ) => ({
+    viewBox,
+    width,
+    height,
+  });
+
+  it.each([
+    ['viewBox wins over a tiny pt size', attrs('0 0 2107 2048', '240.75pt', '234pt'), 3000, 2916],
+    ['comma-separated viewBox', attrs('0,0,100,50'), 3000, 1500],
+    ['width/height when there is no viewBox', attrs(null, '200', '400'), 1500, 3000],
+    ['square when sizes are relative', attrs(null, '100%', '100%'), 3000, 3000],
+    ['square when nothing is set', attrs(null), 3000, 3000],
+    ['square for a degenerate viewBox', attrs('0 0 0 0'), 3000, 3000],
+  ])('%s', (_, input, width, height) => {
+    expect(svgRasterSize(input)).toEqual({ width, height });
   });
 });
 
@@ -251,5 +277,58 @@ describe('convertForUpload', () => {
     heicTo.mockRejectedValue(new Error('corrupt'));
 
     await expect(convertForUpload(file('broken.heic', 'image/heic'))).rejects.toThrow('corrupt');
+  });
+
+  it('rasterizes an SVG through an <img> at full size, not its tiny pt size', async () => {
+    const svgSource =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="240pt" height="120pt">' +
+      '<script>alert(1)</script><rect width="240" height="120" fill="red"/></svg>';
+    // jsdom has neither blob URLs nor image decoding; real browsers have both.
+    const blobs: Blob[] = [];
+    const stub = (target: object, key: string, value: unknown) =>
+      Object.defineProperty(target, key, { value, configurable: true, writable: true });
+    stub(URL, 'createObjectURL', (b: Blob) => (blobs.push(b), 'blob:svg'));
+    stub(URL, 'revokeObjectURL', () => {});
+    stub(HTMLImageElement.prototype, 'decode', async () => {});
+    onTestFinished(() => {
+      for (const [target, key] of [
+        [URL, 'createObjectURL'],
+        [URL, 'revokeObjectURL'],
+        [HTMLImageElement.prototype, 'decode'],
+      ] as const)
+        Reflect.deleteProperty(target, key);
+    });
+    const bitmap = { width: 3000, height: 1500, close: vi.fn() };
+    const createImageBitmap = vi.fn(async (src: unknown) => {
+      // Never the raw file: it must go through an <img> and a canvas.
+      expect(src).toBeInstanceOf(HTMLCanvasElement);
+      return bitmap;
+    });
+    vi.stubGlobal('createImageBitmap', createImageBitmap);
+
+    const out = await convertForUpload(
+      new File([svgSource], 'Harvard.svg', { type: 'image/svg+xml' })
+    );
+
+    const served = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.readAsText(blobs[0]);
+    });
+    expect(served).toContain('width="3000"');
+    expect(served).toContain('height="1500"');
+    expect(served).toContain('viewBox="0 0 240 120"');
+    // First draw rasterizes the SVG; the second encodes the JPEG.
+    expect(drawImage.mock.calls[0][0]).toBeInstanceOf(HTMLImageElement);
+    expect(drawImage.mock.calls[0].slice(1)).toEqual([0, 0, 3000, 1500]);
+    expect(drawImage).toHaveBeenLastCalledWith(bitmap, 0, 0, 3000, 1500);
+    expect(out.name).toBe('Harvard.jpg');
+    expect(out.type).toBe('image/jpeg');
+  });
+
+  it('throws for a file named .svg that is not an SVG', async () => {
+    await expect(
+      convertForUpload(new File(['not xml at all'], 'logo.svg', { type: 'image/svg+xml' }))
+    ).rejects.toThrow();
   });
 });
