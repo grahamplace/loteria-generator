@@ -8,10 +8,11 @@
  * so never seen past the picker:
  * - HEIC/HEIF: prebuilt sharp decodes AVIF only, and Chrome/Firefox can't show it.
  * - TIFF: sharp decodes it, but only Safari can display it.
+ * - SVG (logos): a script-capable file is an XSS risk if served as-is, so it
+ *   is rasterized through an <img> (no scripts run) and only the JPEG is sent.
  *
  * Deliberately excluded:
  * - BMP: browsers display it, but prebuilt sharp can't decode it.
- * - SVG: not a photo, and a script-capable upload is an XSS risk.
  */
 export const UPLOAD_IMAGE_MIME_TYPES = [
   'image/png',
