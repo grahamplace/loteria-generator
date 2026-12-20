@@ -2,7 +2,7 @@ import OpenAI, { toFile } from 'openai';
 import { NonRetriableError } from 'inngest';
 import { eq, sql } from 'drizzle-orm';
 import { db, boards, cards, user } from '@/db';
-import { uploadIllustration, fetchBlob } from '@/lib/blob';
+import { uploadIllustration, deleteReplacedIllustrations, fetchBlob } from '@/lib/blob';
 import { buildIllustrationPrompt, ILLUSTRATION_MODEL } from '@/lib/illustration-prompt';
 import { resolveImageCategory } from '@/lib/image-category-ai';
 import { normalizeImageForOpenAI, convertForOpenAIVision } from '@/lib/image-normalize';
@@ -393,6 +393,10 @@ export const generateCardArtwork = inngest.createFunction(
     // the same state), and Inngest won't fire retries for a step that already
     // succeeded.
     await step.run('persist-card', async () => {
+      const previous = await db.query.cards.findFirst({
+        where: eq(cards.id, cardId),
+        columns: { illustrationUrl: true, savedIllustrationUrl: true },
+      });
       await db
         .update(cards)
         .set({
@@ -404,6 +408,13 @@ export const generateCardArtwork = inngest.createFunction(
           updatedAt: new Date(),
         })
         .where(eq(cards.id, cardId));
+      // A photo-only run uploads nothing and keeps the saved drawing.
+      if (!skipIllustration) {
+        await deleteReplacedIllustrations(
+          [previous?.illustrationUrl, previous?.savedIllustrationUrl],
+          illustrationUrl
+        );
+      }
     });
 
     if (!skipIllustration) {

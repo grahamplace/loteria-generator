@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminSession } from '@/lib/admin';
 import { db, cards } from '@/db';
 import { eq } from 'drizzle-orm';
-import { uploadIllustration, base64ToBuffer } from '@/lib/blob';
+import { uploadIllustration, deleteReplacedIllustrations, base64ToBuffer } from '@/lib/blob';
 import { invalidateBoardPreview } from '@/lib/invalidate-board-preview';
 import { replaceIllustrationSchema } from '@/lib/validations';
 import sharp from 'sharp';
@@ -50,8 +50,7 @@ export async function PUT(
     }
 
     // Normalize any input format (jpg/webp/png) to PNG so the bytes match the
-    // fixed illustration.png path + image/png content type uploadIllustration
-    // writes. rotate() bakes in EXIF orientation, then metadata is stripped.
+    // .png path + image/png content type uploadIllustration writes. rotate() bakes in EXIF orientation, then metadata is stripped.
     // A decode failure here means the upload was an unsupported/corrupt image —
     // a client error (400), not a server fault (500).
     const buffer = base64ToBuffer(parsed.data.illustrationBase64);
@@ -82,6 +81,10 @@ export async function PUT(
       .where(eq(cards.id, card.id))
       .returning();
 
+    await deleteReplacedIllustrations(
+      [card.illustrationUrl, card.savedIllustrationUrl],
+      illustrationUrl
+    );
     await invalidateBoardPreview(card.boardId, card.userId);
 
     return NextResponse.json({ card: updatedCard });

@@ -3,11 +3,14 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: vi.fn() } } }));
 vi.mock('next/headers', () => ({ headers: vi.fn().mockResolvedValue(new Headers()) }));
 
-const { cardsFindFirst, updateSetSpy, uploadIllustrationMock } = vi.hoisted(() => ({
-  cardsFindFirst: vi.fn(),
-  updateSetSpy: vi.fn(),
-  uploadIllustrationMock: vi.fn(),
-}));
+const { cardsFindFirst, updateSetSpy, uploadIllustrationMock, deleteReplacedMock } = vi.hoisted(
+  () => ({
+    deleteReplacedMock: vi.fn(),
+    cardsFindFirst: vi.fn(),
+    updateSetSpy: vi.fn(),
+    uploadIllustrationMock: vi.fn(),
+  })
+);
 
 vi.mock('@/db', () => ({
   db: {
@@ -24,6 +27,7 @@ vi.mock('@/db', () => ({
 
 vi.mock('@/lib/blob', () => ({
   uploadIllustration: (...a: unknown[]) => uploadIllustrationMock(...a),
+  deleteReplacedIllustrations: (...a: unknown[]) => deleteReplacedMock(...a),
   base64ToBuffer: (s: string) => Buffer.from(s.split(',')[1] ?? '', 'base64'),
 }));
 vi.mock('@/lib/invalidate-board-preview', () => ({ invalidateBoardPreview: vi.fn() }));
@@ -82,6 +86,23 @@ describe('PUT /api/admin/cards/[cardId]/illustration', () => {
       'board-1',
       'c1',
       expect.any(Buffer)
+    );
+  });
+
+  it('removes the drawing it replaced', async () => {
+    vi.mocked(auth.api.getSession).mockResolvedValue(ADMIN as never);
+    cardsFindFirst.mockResolvedValue({
+      id: 'c1',
+      boardId: 'board-1',
+      userId: 'owner-1',
+      isDefault: false,
+      illustrationUrl: 'https://blob/original.png',
+      savedIllustrationUrl: 'https://blob/illustration-old.png',
+    });
+    await PUT(makeReq({ illustrationBase64: DATA_URL }), { params: params() });
+    expect(deleteReplacedMock).toHaveBeenCalledWith(
+      ['https://blob/original.png', 'https://blob/illustration-old.png'],
+      'https://blob/illustration.png'
     );
   });
 

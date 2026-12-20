@@ -57,9 +57,13 @@ vi.mock('@/db', () => ({
   cards: { id: 'cards.id', label: 'cards.label' },
 }));
 
+const { deleteReplacedIllustrations } = vi.hoisted(() => ({
+  deleteReplacedIllustrations: vi.fn(),
+}));
 vi.mock('@/lib/blob', () => ({
   fetchBlob: vi.fn(async () => ({ buffer: Buffer.from('orig'), contentType: 'image/png' })),
   uploadIllustration: vi.fn(async () => 'https://blob/illustration.png'),
+  deleteReplacedIllustrations,
 }));
 vi.mock('@/lib/image-normalize', () => ({
   normalizeImageForOpenAI: vi.fn(async () => Buffer.from('normalized')),
@@ -146,6 +150,19 @@ describe('regenerate-illustration', () => {
     expect(persisted!.preserveOriginal).toBe(false);
     // Kept so "Use original photo" can restore the same crop later.
     expect(persisted).not.toHaveProperty('cropData');
+  });
+
+  it('removes the drawing it replaced once the card points at the new one', async () => {
+    cardsFindFirst.mockResolvedValue({
+      cropData: null,
+      illustrationUrl: 'https://blob/original.png',
+      savedIllustrationUrl: 'https://blob/illustration-old.png',
+    });
+    await runRegenerate();
+    expect(deleteReplacedIllustrations).toHaveBeenCalledWith(
+      ['https://blob/original.png', 'https://blob/illustration-old.png'],
+      'https://blob/illustration.png'
+    );
   });
 
   it('fromSheet card gets overlay', async () => {

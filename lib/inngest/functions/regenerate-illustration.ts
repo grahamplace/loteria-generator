@@ -2,7 +2,7 @@ import OpenAI, { toFile } from 'openai';
 import { NonRetriableError } from 'inngest';
 import { eq } from 'drizzle-orm';
 import { db, cards } from '@/db';
-import { uploadIllustration, fetchBlob } from '@/lib/blob';
+import { uploadIllustration, deleteReplacedIllustrations, fetchBlob } from '@/lib/blob';
 import { normalizeImageForOpenAI } from '@/lib/image-normalize';
 import { extractCrop } from '@/lib/crop-region';
 import { inngest } from '../client';
@@ -147,6 +147,10 @@ export const regenerateIllustration = inngest.createFunction(
     });
 
     await step.run('persist-illustration', async () => {
+      const previous = await db.query.cards.findFirst({
+        where: eq(cards.id, cardId),
+        columns: { illustrationUrl: true, savedIllustrationUrl: true },
+      });
       await db
         .update(cards)
         .set({
@@ -159,6 +163,10 @@ export const regenerateIllustration = inngest.createFunction(
           updatedAt: new Date(),
         })
         .where(eq(cards.id, cardId));
+      await deleteReplacedIllustrations(
+        [previous?.illustrationUrl, previous?.savedIllustrationUrl],
+        illustrationUrl
+      );
     });
 
     await step.run('invalidate-preview', async () => {

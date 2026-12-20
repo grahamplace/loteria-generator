@@ -43,7 +43,8 @@ export async function GET(
     // Serve cached preview if available
     if (board.previewUrl) {
       try {
-        const result = await getPrivateBlob(board.previewUrl);
+        // preview.png is deleted and rewritten at one path, so skip the blob CDN.
+        const result = await getPrivateBlob(board.previewUrl, { fresh: true });
         if (result?.statusCode === 200) {
           return new NextResponse(result.stream, {
             headers: {
