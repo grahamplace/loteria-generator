@@ -5,6 +5,7 @@ import { AdminSidebar } from './admin/components/admin-sidebar';
 
 export const metadata = {
   title: 'Admin',
+  icons: { icon: '/icon-blue.ico' },
   robots: { index: false, follow: false },
 };
 
