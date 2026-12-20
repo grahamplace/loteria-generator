@@ -3,6 +3,7 @@ import { db, cards, getGenerationLimit, type Board, type Card } from '@/db';
 import { inngest } from '@/lib/inngest/client';
 import { cardGenerateRequested } from '@/lib/inngest/events';
 import { invalidateBoardPreview } from '@/lib/invalidate-board-preview';
+import { editableIllustrationUrl } from '@/lib/editable-illustration';
 
 export class CardReillustrateError extends Error {
   constructor(
@@ -12,7 +13,11 @@ export class CardReillustrateError extends Error {
   }
 }
 
-/** Save the owner's notes and regenerate the illustration from the original photo. */
+/**
+ * Save the owner's notes and re-run the illustration. With notes and a finished
+ * drawing, the job edits that drawing; otherwise (no notes, no drawing yet, or
+ * a retry after an error) it redraws from the original photo.
+ */
 export async function reillustrateCard(
   card: Card,
   board: Board,
@@ -24,6 +29,9 @@ export async function reillustrateCard(
     throw new CardReillustrateError('BUSY');
   if (!opts.isAdmin && board.imageGenerationsUsed >= getGenerationLimit(board))
     throw new CardReillustrateError('GENERATION_LIMIT_REACHED');
+
+  const editIllustrationUrl =
+    notes && card.status === 'completed' ? editableIllustrationUrl(card) : null;
 
   // Notes are persisted in the claim: the generation job reads promptOverlay
   // from the card row, so they must be saved before the event is sent.
@@ -51,6 +59,7 @@ export async function reillustrateCard(
         cropData: card.cropData ?? undefined,
         fromSheet: card.fromSheet,
         skipSheetDetection: true,
+        ...(editIllustrationUrl && { editIllustrationUrl }),
       })
     );
   } catch (error) {

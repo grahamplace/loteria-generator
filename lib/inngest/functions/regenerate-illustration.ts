@@ -13,6 +13,7 @@ import { buildIllustrationPrompt, ILLUSTRATION_MODEL } from '@/lib/illustration-
 import { resolveImageCategory } from '@/lib/image-category-ai';
 import { invalidateBoardPreview } from '@/lib/invalidate-board-preview';
 import { withAITrace } from '@/lib/ai-tracing';
+import { illustrationEditInput } from '@/lib/illustration-edit';
 import { safetyIdentifier } from '@/lib/openai-safety';
 import { stopIfContentBlocked } from '@/lib/inngest/content-blocked';
 import { IDENTIFIER_BLOCKED_PREFIX } from '@/lib/generation-error';
@@ -67,7 +68,8 @@ export const regenerateIllustration = inngest.createFunction(
     },
   },
   async ({ event, step }) => {
-    const { cardId, boardId, userId, originalImageUrl, promptOverlay } = event.data;
+    const { cardId, boardId, userId, originalImageUrl, promptOverlay, editIllustrationUrl } =
+      event.data;
     const ch = cardChannel({ cardId });
 
     // Admin-banned users get no jobs at all (lib/user-ban.ts).
@@ -112,21 +114,29 @@ export const regenerateIllustration = inngest.createFunction(
       // Crop before AI, as generate-card-artwork does. The AI drawing is then
       // served as-is, so it must not stay marked preserveOriginal (below).
       const sourceBuffer = cropData ? await extractCrop(buffer, cropData) : buffer;
-      const { category, classified } = await resolveImageCategory(
-        card?.imageCategory,
-        sourceBuffer,
-        { userId, boardId, cardId }
-      );
-      if (classified) {
-        await db.update(cards).set({ imageCategory: category }).where(eq(cards.id, cardId));
-      }
-      const prompt = buildIllustrationPrompt(
-        withSheetOverlay(card?.fromSheet === true, promptOverlay),
-        undefined,
-        category
-      );
-      const normalized = await normalizeImageForOpenAI(sourceBuffer);
-      const imageFile = await toFile(normalized, 'image.png', { type: 'image/png' });
+      const notes = promptOverlay?.trim();
+      const input =
+        editIllustrationUrl && notes
+          ? await illustrationEditInput(editIllustrationUrl, sourceBuffer, notes)
+          : await (async () => {
+              const { category, classified } = await resolveImageCategory(
+                card?.imageCategory,
+                sourceBuffer,
+                { userId, boardId, cardId }
+              );
+              if (classified) {
+                await db.update(cards).set({ imageCategory: category }).where(eq(cards.id, cardId));
+              }
+              const normalized = await normalizeImageForOpenAI(sourceBuffer);
+              return {
+                image: await toFile(normalized, 'image.png', { type: 'image/png' }),
+                prompt: buildIllustrationPrompt(
+                  withSheetOverlay(card?.fromSheet === true, promptOverlay),
+                  undefined,
+                  category
+                ),
+              };
+            })();
       const illustrationModel = ILLUSTRATION_MODEL;
       const result = await withAITrace(
         'regenerate-illustration',
@@ -134,8 +144,7 @@ export const regenerateIllustration = inngest.createFunction(
         () =>
           openai.images.edit({
             model: illustrationModel,
-            image: imageFile,
-            prompt,
+            ...input,
             size: '1024x1536',
             ...safetyIdentifier(userId),
           })

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useRealtime } from 'inngest/react';
 import { Button } from '@/components/ui/button';
-import { RefreshCw } from 'lucide-react';
+import { Pencil, RefreshCw } from 'lucide-react';
 import { boardChannel, boardChannelTopics, type CardUpdatedPayload } from '@/lib/inngest/channels';
 import { getAdminBoardRealtimeToken } from '@/app/actions/admin-board-realtime';
 import { IMAGE_CATEGORIES, type ImageCategory } from '@/lib/image-category';
@@ -17,21 +17,29 @@ const CATEGORY_NAMES: Record<ImageCategory, string> = {
 };
 
 type RegenerateState = 'idle' | 'loading' | 'sent' | 'error';
+/** 'edit' changes the current drawing; 'regenerate' redraws it from the photo. */
+type Mode = 'edit' | 'regenerate';
 
 export function RegenerateButton({
   cardId,
   boardId,
   initialOverlay,
   initialCategory,
+  canEdit = false,
 }: {
   cardId: string;
   boardId: string;
   initialOverlay?: string | null;
   /** The card's stored image category; null means the classifier decides. */
   initialCategory?: ImageCategory | null;
+  /** The card has a finished illustration to edit. */
+  canEdit?: boolean;
 }) {
   const router = useRouter();
   const [state, setState] = useState<RegenerateState>('idle');
+  const [mode, setMode] = useState<Mode>('regenerate');
+  const [overlayMissing, setOverlayMissing] = useState(false);
+  const overlayRef = useRef<HTMLTextAreaElement>(null);
   const [overlay, setOverlay] = useState(initialOverlay ?? '');
   const [category, setCategory] = useState<ImageCategory | 'auto'>(initialCategory ?? 'auto');
 
@@ -72,13 +80,19 @@ export function RegenerateButton({
     }
   }, [messages.delta, cardId, router]);
 
-  async function handleRegenerate() {
+  async function handleRegenerate(next: Mode) {
+    if (next === 'edit' && !overlay.trim()) {
+      setOverlayMissing(true);
+      overlayRef.current?.focus();
+      return;
+    }
+    setMode(next);
     setState('loading');
     try {
       const res = await fetch(`/api/admin/cards/${cardId}/regenerate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ promptOverlay: overlay, imageCategory: category }),
+        body: JSON.stringify({ promptOverlay: overlay, imageCategory: category, mode: next }),
       });
       if (!res.ok) throw new Error('Failed to trigger regeneration');
       setState('sent');
@@ -86,6 +100,14 @@ export function RegenerateButton({
       setState('error');
     }
   }
+
+  const busy = state === 'loading' || state === 'sent';
+  // Progress and failure show on the button that was pressed.
+  const label = (button: Mode, idle: string, sent: string) => {
+    if (button !== mode || state === 'idle') return idle;
+    if (state === 'loading') return 'Sending…';
+    return state === 'sent' ? sent : 'Failed — try again';
+  };
 
   return (
     <div className="flex flex-col gap-2">
@@ -109,31 +131,51 @@ export function RegenerateButton({
         ))}
       </select>
       <label htmlFor={`overlay-${cardId}`} className="text-xs font-medium text-muted-foreground">
-        Extra instructions (optional)
+        Instructions
       </label>
       <textarea
         id={`overlay-${cardId}`}
+        ref={overlayRef}
         value={overlay}
+        aria-invalid={overlayMissing || undefined}
+        aria-describedby={overlayMissing ? `overlay-error-${cardId}` : undefined}
         onChange={(e) => {
           setOverlay(e.target.value);
+          setOverlayMissing(false);
           if (state === 'sent' || state === 'error') setState('idle');
         }}
         rows={3}
         placeholder="e.g. Make the background a flat blue field…"
         className="min-h-[4.5rem] w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
       />
+      {overlayMissing && (
+        <p id={`overlay-error-${cardId}`} role="alert" className="text-xs text-destructive">
+          Editing needs instructions.
+        </p>
+      )}
+      {canEdit && (
+        <Button
+          size="sm"
+          onClick={() => handleRegenerate('edit')}
+          disabled={busy}
+          className="w-full"
+        >
+          <Pencil className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+          {label('edit', 'Edit illustration', 'Edit queued')}
+        </Button>
+      )}
       <Button
         size="sm"
         variant="outline"
-        onClick={handleRegenerate}
-        disabled={state === 'loading' || state === 'sent'}
+        onClick={() => handleRegenerate('regenerate')}
+        disabled={busy}
         className="w-full"
       >
-        <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${state === 'loading' ? 'animate-spin' : ''}`} />
-        {state === 'idle' && 'Regenerate illustration'}
-        {state === 'loading' && 'Sending…'}
-        {state === 'sent' && 'Regeneration queued'}
-        {state === 'error' && 'Failed — try again'}
+        <RefreshCw
+          className={`mr-1.5 h-3.5 w-3.5 ${state === 'loading' && mode === 'regenerate' ? 'animate-spin' : ''}`}
+          aria-hidden="true"
+        />
+        {label('regenerate', 'Regenerate from scratch', 'Regeneration queued')}
       </Button>
     </div>
   );

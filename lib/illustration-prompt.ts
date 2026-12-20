@@ -238,3 +238,30 @@ export function buildIllustrationPrompt(
     ${trimmed}
     `;
 }
+
+/**
+ * Prompt for editing a finished illustration (images.edit with the current
+ * illustration as the first image) instead of redrawing it from the photo.
+ * `hasPhoto` says the original photo is attached as a second, reference-only
+ * image.
+ */
+export function buildIllustrationEditPrompt(
+  instructions: string,
+  { hasPhoto = false }: { hasPhoto?: boolean } = {}
+): string {
+  return `
+    ## Instructions
+    - The ${hasPhoto ? 'first image' : 'provided image'} is a finished card illustration in the classic Mexican Lotería style. **Edit it: make the change requested below and nothing else.**
+    - **Everything the request does not mention stays exactly as it is**: composition, framing, pose, every face and its likeness, clothing, colors, background, ink outlines, and paper texture. Do not redraw, restyle, or "improve" the rest of the card.
+    - Draw anything new or changed in the same style as the rest of the illustration: bold, slightly irregular black ink outlines, flat saturated color blocking, soft airbrush shading, aged-paper grain.${
+      hasPhoto
+        ? `
+    - The second image is the original photo the illustration was drawn from. **It is reference only.** Use it when the request refers to something in the photo (a hat, a pet, a detail that was left out) or asks for a closer likeness. Never copy its photographic look, lighting, or background into the card.`
+        : ''
+    }
+    - Do not add a border, frame, card number, label, or caption. The illustration fills the whole image.
+
+    ## Requested change
+    ${instructions.trim()}
+    `;
+}

@@ -178,6 +178,24 @@ describe('POST reillustrate', () => {
       })
     );
   });
+  const sentData = () => mocks.send.mock.calls[0][0].data;
+  it('edits the finished drawing when there are notes', async () => {
+    card = { ...card, savedIllustrationUrl: 'https://blob/illustration-1.png' };
+    await run('Add a hat');
+    expect(sentData().editIllustrationUrl).toBe('https://blob/illustration-1.png');
+  });
+  it('redraws from the photo without notes, without a drawing, or after an error', async () => {
+    await run('Add a hat');
+    expect(sentData()).not.toHaveProperty('editIllustrationUrl');
+    mocks.send.mockClear();
+    card = { ...card, savedIllustrationUrl: 'https://blob/illustration-1.png' };
+    await run('  ');
+    expect(sentData()).not.toHaveProperty('editIllustrationUrl');
+    mocks.send.mockClear();
+    card = { ...card, status: 'error' };
+    await run('Add a hat');
+    expect(sentData()).not.toHaveProperty('editIllustrationUrl');
+  });
   it('409 CONFLICT when the claim is lost', async () => {
     mocks.claim = false;
     const response = await run('x');

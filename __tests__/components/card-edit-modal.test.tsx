@@ -23,7 +23,8 @@ vi.mock('next-intl', () => ({
         riddleField: 'Riddle (optional)',
         notesField: 'Notes',
         notesPlaceholder: 'Make the background yellow, include my hat…',
-        reillustrateButton: 'Re-illustrate',
+        notesRequired: 'Describe what to change.',
+        reillustrateButton: 'Edit illustration',
         reillustrateLimitLocked: 'You’ve used this board’s free illustrations.',
         reillustrateLimit: 'You’ve used all the illustrations for this board.',
         reillustrateUnlock: 'Unlock board',
@@ -80,10 +81,10 @@ describe('CardEditModal notes + re-illustrate', () => {
     expect(screen.getByLabelText('Notes')).toHaveValue('Keep the glasses');
   });
 
-  it('Re-illustrate calls onReillustrate with the notes', async () => {
+  it('Edit illustration calls onReillustrate with the notes', async () => {
     const { onReillustrate } = renderModal();
     fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'Make the dog brown' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Re-illustrate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit illustration' }));
     await waitFor(() => expect(onReillustrate).toHaveBeenCalledWith('Make the dog brown'));
     await waitFor(() =>
       expect(posthog.capture).toHaveBeenCalledWith('card_reillustrated', {
@@ -99,7 +100,7 @@ describe('CardEditModal notes + re-illustrate', () => {
 
   it('flags a quick second re-illustrate with unchanged notes as a repeat', async () => {
     const { onReillustrate } = renderModal();
-    const button = screen.getByRole('button', { name: 'Re-illustrate' });
+    const button = screen.getByRole('button', { name: 'Edit illustration' });
     fireEvent.click(button);
     await waitFor(() => expect(posthog.capture).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(button).not.toBeDisabled());
@@ -111,6 +112,14 @@ describe('CardEditModal notes + re-illustrate', () => {
         expect.objectContaining({ notes_changed: false, is_repeat: true, seconds_since_last: 0 })
       )
     );
+  });
+
+  it('asks for notes instead of sending an edit with nothing to change', async () => {
+    const { onReillustrate } = renderModal({ card: { ...card, promptOverlay: null } });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit illustration' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Describe what to change.');
+    expect(screen.getByLabelText('Notes')).toHaveFocus();
+    expect(onReillustrate).not.toHaveBeenCalled();
   });
 
   it('Cmd+Enter in notes triggers re-illustrate', async () => {
@@ -127,7 +136,7 @@ describe('CardEditModal notes + re-illustrate', () => {
 
   it('button disabled while the re-illustrate request is in flight', async () => {
     renderModal({ onReillustrate: vi.fn(() => new Promise<void>(() => {})) });
-    const button = screen.getByRole('button', { name: 'Re-illustrate' });
+    const button = screen.getByRole('button', { name: 'Edit illustration' });
     expect(button).toBeEnabled();
     fireEvent.click(button);
     await waitFor(() => expect(button).toBeDisabled());
@@ -135,13 +144,13 @@ describe('CardEditModal notes + re-illustrate', () => {
 
   it('button disabled while isProcessing', () => {
     renderModal({ isProcessing: true });
-    expect(screen.getByRole('button', { name: 'Re-illustrate' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Edit illustration' })).toBeDisabled();
   });
 
   it('hides notes section without onReillustrate', () => {
     renderModal({ onReillustrate: undefined });
     expect(screen.queryByLabelText('Notes')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Re-illustrate' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit illustration' })).not.toBeInTheDocument();
   });
 
   it('locked board limit error shows Unlock board, which calls onUnlockRequired', async () => {
@@ -151,7 +160,7 @@ describe('CardEditModal notes + re-illustrate', () => {
       onUnlockRequired,
       onReillustrate: vi.fn().mockRejectedValue(new ReillustrateError('GENERATION_LIMIT_REACHED')),
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Re-illustrate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit illustration' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'You’ve used this board’s free illustrations.'
     );
@@ -167,7 +176,7 @@ describe('CardEditModal notes + re-illustrate', () => {
       onUnlockRequired: vi.fn(),
       onReillustrate: vi.fn().mockRejectedValue(new ReillustrateError('GENERATION_LIMIT_REACHED')),
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Re-illustrate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit illustration' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'You’ve used all the illustrations for this board.'
     );
@@ -176,7 +185,7 @@ describe('CardEditModal notes + re-illustrate', () => {
 
   it('generic failure shows reillustrateError', async () => {
     renderModal({ onReillustrate: vi.fn().mockRejectedValue(new Error('network')) });
-    fireEvent.click(screen.getByRole('button', { name: 'Re-illustrate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit illustration' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Couldn’t start the illustration. Try again.'
     );

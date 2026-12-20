@@ -198,6 +198,44 @@ describe('regenerate-illustration', () => {
   });
 });
 
+describe('regenerate-illustration edit mode', () => {
+  const runEdit = (data: Record<string, unknown>) =>
+    captured.handler!({
+      event: {
+        data: {
+          cardId: CARD,
+          boardId: BOARD,
+          userId: 'u1',
+          originalImageUrl: 'https://blob/o.png',
+          ...data,
+        },
+      },
+      step: makeStep(),
+    });
+
+  it('sends the current drawing plus the photo with an edit prompt', async () => {
+    cardsFindFirst.mockResolvedValue({ cropData: null, fromSheet: false, imageCategory: null });
+    await runEdit({
+      editIllustrationUrl: 'https://blob/illustration-old.png',
+      promptOverlay: 'Make the background yellow',
+    });
+    const call = imagesEdit.mock.calls[0][0] as { image: unknown; prompt: string };
+    expect(call.image).toHaveLength(2);
+    expect(call.prompt).toContain('## Requested change');
+    expect(call.prompt).toContain('Make the background yellow');
+    expect(call.prompt).not.toContain('Negative prompt');
+    expect(resolveImageCategory).not.toHaveBeenCalled();
+  });
+
+  it('redraws from the photo when there are no instructions to apply', async () => {
+    cardsFindFirst.mockResolvedValue({ cropData: null, fromSheet: false, imageCategory: null });
+    await runEdit({ editIllustrationUrl: 'https://blob/illustration-old.png' });
+    const call = imagesEdit.mock.calls[0][0] as { image: unknown; prompt: string };
+    expect(call.image).toBe('file');
+    expect(call.prompt).toContain('Negative prompt');
+  });
+});
+
 describe('regenerate-illustration safety refusals', () => {
   it('stops without retrying and tags the error when OpenAI blocks the image', async () => {
     imagesEdit.mockRejectedValue(

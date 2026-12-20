@@ -9,6 +9,7 @@ import { cardImageProps, CARD_DETAIL_THUMB_WIDTH } from '@/lib/card-image';
 import { adminCardProxySrc } from '@/lib/admin-card-image';
 import type { Card } from '@/db/schema';
 import { RegenerateButton } from './regenerate-button';
+import { editableIllustrationUrl } from '@/lib/editable-illustration';
 import { RecropButton } from './recrop-button';
 import { ReplaceIllustrationButton } from './replace-illustration-button';
 import { UseOriginalButton } from './use-original-button';
@@ -151,6 +152,7 @@ export function AdminCardDetail({
             boardId={card.boardId}
             initialOverlay={card.promptOverlay}
             initialCategory={card.imageCategory}
+            canEdit={editableIllustrationUrl(card) !== null}
           />
         )}
 
