@@ -97,7 +97,7 @@ Typical order (one board, ~54 cards):
 1. Prepare photos locally. iCloud Live Photos come as .HEIC + .MOV pairs: use the HEIC, ignore the .MOV. Name each file after its card label ("La Janet.heic"); mark unknowns "TODO(review) - …" so add_cards skips them. list_photo_folder previews the labels.
 2. create_board (photoMode "illustrated" for AI illustrations, "original" to print photos as-is), then update_board for the theme and showTitle.
 3. add_cards with the files in the customer's order. Labels come from file names. Pad a short set with add_default_cards if the customer wants classic cards.
-4. wait_for_cards, then board_contact_sheet and look at it. For a bad illustration: regenerate_card with a promptOverlay describing the fix (or imageCategory), use_original_photo, recrop_card, or replace_illustration. retry_failed_cards re-queues every errored card. Then wait_for_cards and review again.
+4. wait_for_cards, then board_contact_sheet and look at it. For a bad illustration: regenerate_card with a promptOverlay describing the fix (mode "edit" to change a mostly-right drawing, default mode to redraw it from the photo; or imageCategory), use_original_photo, recrop_card, or replace_illustration. retry_failed_cards re-queues every errored card. Then wait_for_cards and review again.
    Screenshots (lock screens, Instagram, browser) often carry phone chrome: crop it away with a crop on add_cards, or recrop_card then regenerate_card.
 5. Fix labels/riddles with update_cards, order with reorder_cards (every card id, new order).
 6. export_pdf kind "preview" to check tablas, then kind "set" with the boardCount the customer bought (needs 16+ completed cards, otherwise a SAMPLE sheet is exported). Exports stay under 80MB (Etsy's digital-file cap).
@@ -617,16 +617,21 @@ server.registerTool(
   'regenerate_card',
   {
     title: 'Re-illustrate card',
-    description: `Re-runs AI illustration from the card's original photo, in the background (poll list_cards). promptOverlay adds instructions to the prompt (e.g. "keep the dog's red collar"). imageCategory forces how the photo is treated: ${IMAGE_CATEGORIES.join(', ')}, or "auto".`,
+    description: `Re-runs AI illustration in the background (poll list_cards). mode "regenerate" (default) redraws from the card's original photo; promptOverlay adds instructions to the prompt (e.g. "keep the dog's red collar") and imageCategory forces how the photo is treated: ${IMAGE_CATEGORIES.join(', ')}, or "auto". mode "edit" keeps the current illustration and applies only the change in promptOverlay (required; e.g. "make the background yellow"); use it when the drawing is mostly right.`,
     inputSchema: {
       cardId: id,
       promptOverlay: z.string().max(2000).optional(),
       imageCategory: z.enum(['auto', ...IMAGE_CATEGORIES]).optional(),
+      mode: z.enum(['regenerate', 'edit']).optional(),
     },
   },
-  async ({ cardId, promptOverlay, imageCategory }) =>
+  async ({ cardId, promptOverlay, imageCategory, mode }) =>
     json(
-      await api('POST', `/api/admin/cards/${cardId}/regenerate`, { promptOverlay, imageCategory })
+      await api('POST', `/api/admin/cards/${cardId}/regenerate`, {
+        promptOverlay,
+        imageCategory,
+        mode,
+      })
     )
 );
 

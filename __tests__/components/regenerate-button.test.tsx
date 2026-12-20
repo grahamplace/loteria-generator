@@ -33,7 +33,7 @@ beforeEach(() => {
 
 async function queueRegeneration() {
   const view = render(<RegenerateButton cardId="c1" boardId="b1" />);
-  fireEvent.click(screen.getByRole('button', { name: /regenerate illustration/i }));
+  fireEvent.click(screen.getByRole('button', { name: /regenerate from scratch/i }));
   await screen.findByRole('button', { name: /regeneration queued/i });
   return view;
 }
@@ -48,13 +48,13 @@ describe('RegenerateButton', () => {
     realtime.delta = [cardUpdated('c1', 'completed')];
     rerender(<RegenerateButton cardId="c1" boardId="b1" />);
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
-    expect(screen.getByRole('button', { name: /regenerate illustration/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /regenerate from scratch/i })).toBeEnabled();
   });
 
   it('subscribes only while a regeneration is pending, even when the tab is hidden', async () => {
     render(<RegenerateButton cardId="c1" boardId="b1" />);
     expect(realtime.lastOptions?.enabled).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: /regenerate illustration/i }));
+    fireEvent.click(screen.getByRole('button', { name: /regenerate from scratch/i }));
     await screen.findByRole('button', { name: /regeneration queued/i });
     expect(realtime.lastOptions?.enabled).toBe(true);
     expect(realtime.lastOptions?.pauseOnHidden).toBe(false);

@@ -73,3 +73,50 @@ describe('POST /api/admin/cards/[cardId]/regenerate image category', () => {
     for (const [set] of updateSetSpy.mock.calls) expect(set).not.toHaveProperty('imageCategory');
   });
 });
+
+describe('POST /api/admin/cards/[cardId]/regenerate mode', () => {
+  const withDrawing = {
+    id: 'c1',
+    boardId: 'b1',
+    userId: 'u1',
+    originalImageUrl: 'https://blob/o.png',
+    illustrationUrl: 'https://blob/illustration-1.png',
+    savedIllustrationUrl: 'https://blob/illustration-1.png',
+    preserveOriginal: false,
+  };
+
+  it('edit sends the current drawing to the job', async () => {
+    cardsFindFirst.mockResolvedValue(withDrawing);
+    const res = await POST(req({ promptOverlay: 'Add a hat', mode: 'edit' }), { params: params() });
+    expect(res.status).toBe(200);
+    expect(send.mock.calls[0][0].data).toMatchObject({
+      promptOverlay: 'Add a hat',
+      editIllustrationUrl: 'https://blob/illustration-1.png',
+    });
+  });
+
+  it('redraws from the photo by default', async () => {
+    cardsFindFirst.mockResolvedValue(withDrawing);
+    await POST(req({ promptOverlay: 'Add a hat' }), { params: params() });
+    expect(send.mock.calls[0][0].data).not.toHaveProperty('editIllustrationUrl');
+  });
+
+  it('400 for an edit without instructions', async () => {
+    cardsFindFirst.mockResolvedValue(withDrawing);
+    const res = await POST(req({ promptOverlay: ' ', mode: 'edit' }), { params: params() });
+    expect(res.status).toBe(400);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('400 for an edit when the card only shows the original photo', async () => {
+    cardsFindFirst.mockResolvedValue({
+      ...withDrawing,
+      illustrationUrl: 'https://blob/o.png',
+      savedIllustrationUrl: null,
+      preserveOriginal: true,
+    });
+    const res = await POST(req({ promptOverlay: 'Add a hat', mode: 'edit' }), { params: params() });
+    expect(res.status).toBe(400);
+    expect(send).not.toHaveBeenCalled();
+  });
+});

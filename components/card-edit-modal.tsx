@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Image from 'next/image';
 import { PhotoCropDialog } from '@/components/photo-crop-dialog';
 import type { PixelRect } from '@/lib/crop-image';
@@ -129,6 +129,8 @@ export function CardEditModal({
   const [reillustrateError, setReillustrateError] = useState<'' | 'limit' | 'other'>('');
   // Which button started the request, so its error renders next to that button.
   const [reillustrateSource, setReillustrateSource] = useState<'notes' | 'retry'>('notes');
+  const [notesMissing, setNotesMissing] = useState(false);
+  const notesRef = useRef<HTMLTextAreaElement>(null);
   const canReillustrate = Boolean(originalImage && onReillustrate);
   const mode: PhotoMode = preserveOriginal ? 'original' : 'illustrated';
   const previewSrc = card.illustration || '/placeholder.svg';
@@ -149,6 +151,12 @@ export function CardEditModal({
 
   async function reillustrate(source: 'notes' | 'retry' = 'notes') {
     if (!onReillustrate || reillustrating || switching || isProcessing) return;
+    // An edit needs something to change; only the error retry redraws without notes.
+    if (source === 'notes' && !notes.trim()) {
+      setNotesMissing(true);
+      notesRef.current?.focus();
+      return;
+    }
     setReillustrating(true);
     setReillustrateError('');
     setReillustrateSource(source);
@@ -380,8 +388,14 @@ export function CardEditModal({
               </label>
               <textarea
                 id="card-notes"
+                ref={notesRef}
                 value={notes}
-                onChange={(e) => setNotes(e.target.value)}
+                aria-invalid={notesMissing || undefined}
+                aria-describedby={notesMissing ? 'card-notes-error' : undefined}
+                onChange={(e) => {
+                  setNotes(e.target.value);
+                  setNotesMissing(false);
+                }}
                 onKeyDown={(e) => {
                   if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
                     e.preventDefault();
@@ -409,6 +423,11 @@ export function CardEditModal({
                 )}
                 {t('reillustrateButton')}
               </Button>
+              {notesMissing && (
+                <p id="card-notes-error" role="alert" className="text-sm text-destructive">
+                  {t('notesRequired')}
+                </p>
+              )}
               {reillustrateSource === 'notes' && reillustrateErrorBlock}
             </div>
           )}

@@ -12,6 +12,8 @@ export const cardGenerateRequested = eventType('card/generate.requested', {
     fromSheet: z.boolean().optional(),
     /** Re-dispatches (e.g. photo-mode toggle) never re-run sheet detection. */
     skipSheetDetection: z.boolean().optional(),
+    /** Edit this existing illustration with the card's notes instead of redrawing from the photo. */
+    editIllustrationUrl: z.string().url().optional(),
     cropData: z
       .object({ x: z.number(), y: z.number(), width: z.number(), height: z.number() })
       .optional(),
@@ -25,6 +27,8 @@ export const illustrationRegenerateRequested = eventType('card/illustration.rege
     userId: z.string(),
     originalImageUrl: z.string().url(),
     promptOverlay: z.string().optional(),
+    /** Edit this existing illustration with promptOverlay instead of redrawing from the photo. */
+    editIllustrationUrl: z.string().url().optional(),
   }),
 });
 
