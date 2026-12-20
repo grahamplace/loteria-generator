@@ -228,6 +228,7 @@ export const BoardActionBar = forwardRef<BoardActionBarRef, BoardActionBarProps>
             <PhotoModeSwitch
               photoMode={photoMode}
               saving={photoModeSaving}
+              freeToTry={!isUnlocked}
               onChange={(mode) => void onPhotoModeChange(mode)}
             />
             <span className="flex min-h-11 shrink-0 items-center text-sm text-muted-foreground tabular-nums">
