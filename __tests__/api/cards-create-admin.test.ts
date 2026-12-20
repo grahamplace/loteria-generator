@@ -50,6 +50,7 @@ vi.mock('@/lib/inngest/client', () => ({ inngest: { send: (...a: unknown[]) => s
 vi.mock('@/lib/blob', () => ({
   uploadOriginalImage: vi.fn(async () => 'https://blob/original.png'),
   uploadIllustration: vi.fn(),
+  deleteReplacedIllustrations: vi.fn(),
   deleteCardImages: vi.fn(),
   base64ToBuffer: vi.fn(() => Buffer.from('x')),
   getContentTypeFromDataUrl: vi.fn(() => 'image/png'),

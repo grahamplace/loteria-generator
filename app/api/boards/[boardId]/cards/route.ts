@@ -9,6 +9,7 @@ import { eq, and, isNull } from 'drizzle-orm';
 import {
   uploadOriginalImage,
   uploadIllustration,
+  deleteReplacedIllustrations,
   base64ToBuffer,
   getContentTypeFromDataUrl,
 } from '@/lib/blob';
@@ -361,6 +362,12 @@ export async function PATCH(
       .where(eq(cards.id, cardId))
       .returning();
 
+    if (updateData.illustrationUrl) {
+      await deleteReplacedIllustrations(
+        [card.illustrationUrl, card.savedIllustrationUrl],
+        updateData.illustrationUrl
+      );
+    }
     await invalidateBoardPreview(boardId, session.user.id);
 
     return NextResponse.json({ card: updatedCard });

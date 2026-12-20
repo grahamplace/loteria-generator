@@ -98,6 +98,7 @@ vi.mock('@/db', () => ({
 vi.mock('@/lib/blob', () => ({
   fetchBlob: vi.fn(async () => ({ buffer: Buffer.from('orig'), contentType: 'image/png' })),
   uploadIllustration: vi.fn(async () => 'https://blob/illustration.png'),
+  deleteReplacedIllustrations: vi.fn(),
 }));
 vi.mock('@/lib/image-normalize', () => ({
   normalizeImageForOpenAI: vi.fn(async () => Buffer.from('normalized')),

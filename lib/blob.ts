@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { put, del, list, get } from '@vercel/blob';
 
 const PRIVATE_BLOB_TOKEN = process.env.PRIVATE_READ_WRITE_TOKEN;
@@ -15,7 +16,7 @@ export async function uploadImage(
     access: 'private',
     contentType,
     addRandomSuffix: false, // Use exact path for predictable URLs
-    allowOverwrite: true, // Paths are deterministic and replaced in place (regenerate / admin replace)
+    allowOverwrite: true,
     token: PRIVATE_BLOB_TOKEN,
   });
 
@@ -23,10 +24,18 @@ export async function uploadImage(
 }
 
 /**
- * Get a private blob by URL, streaming its contents server-side
+ * Get a private blob by URL, streaming its contents server-side.
+ *
+ * Reads go through the blob CDN, which keeps serving the old bytes for several
+ * seconds after a path is overwritten or deleted. Pass `fresh` for a path that
+ * is rewritten in place and read straight afterwards.
  */
-export async function getPrivateBlob(url: string) {
-  return get(url, { access: 'private', token: PRIVATE_BLOB_TOKEN });
+export async function getPrivateBlob(url: string, { fresh = false } = {}) {
+  return get(url, {
+    access: 'private',
+    token: PRIVATE_BLOB_TOKEN,
+    ...(fresh ? { useCache: false } : {}),
+  });
 }
 
 /**
@@ -90,7 +99,15 @@ export async function uploadSheetCropImage(
 }
 
 /**
- * Upload AI-generated illustration
+ * Upload a card's illustration (AI-generated or admin-supplied).
+ *
+ * Every upload gets its own path. Writing a fixed illustration.png in place
+ * left the blob CDN serving the previous drawing for several seconds; the
+ * image proxies read it in that window and told the browser to keep it for an
+ * hour, so a regenerated card kept its old drawing until a hard reload. A new
+ * path also changes the URL stored on the card, so nothing can mistake the new
+ * drawing for the old one. Remove the drawing it replaces with
+ * deleteReplacedIllustrations once the card points at the new URL.
  */
 export async function uploadIllustration(
   userId: string,
@@ -98,15 +115,58 @@ export async function uploadIllustration(
   cardId: string,
   file: Buffer | Blob | File
 ): Promise<string> {
-  const path = `users/${userId}/boards/${boardId}/cards/${cardId}/illustration.png`;
+  const path = `users/${userId}/boards/${boardId}/cards/${cardId}/illustration-${randomUUID()}.png`;
   return uploadImage(file, path, 'image/png');
+}
+
+/** `illustration.png` (before per-upload paths) or `illustration-<id>.png`. */
+const ILLUSTRATION_PATH = /\/illustration(-[\w-]+)?\.png$/;
+
+function isIllustrationBlobUrl(url: string): boolean {
+  try {
+    const { hostname, pathname } = new URL(url);
+    return (
+      hostname.endsWith('.private.blob.vercel-storage.com') && ILLUSTRATION_PATH.test(pathname)
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Delete the illustration blobs a card stopped pointing at. Pass the card's
+ * illustrationUrl and savedIllustrationUrl from before the update, and the URL
+ * it uses now. Anything that is not an illustration blob is left alone: in
+ * "original photo" mode illustrationUrl is the customer's upload.
+ * Never throws; a leftover blob goes when the card is deleted.
+ */
+export async function deleteReplacedIllustrations(
+  previousUrls: Array<string | null | undefined>,
+  currentUrl: string
+): Promise<void> {
+  const stale = [
+    ...new Set(
+      previousUrls.filter(
+        (url): url is string => !!url && url !== currentUrl && isIllustrationBlobUrl(url)
+      )
+    ),
+  ];
+  if (stale.length === 0) return;
+  try {
+    await del(stale, { token: PRIVATE_BLOB_TOKEN });
+  } catch (e) {
+    console.error('Failed to delete replaced illustration blobs:', e);
+  }
 }
 
 /** Recover drawings made before cards retained a separate illustration URL. */
 export async function findCardIllustration(userId: string, boardId: string, cardId: string) {
-  const pathname = `users/${userId}/boards/${boardId}/cards/${cardId}/illustration.png`;
-  const result = await list({ prefix: pathname, limit: 10, token: PRIVATE_BLOB_TOKEN });
-  return result.blobs.find((blob) => blob.pathname === pathname)?.url ?? null;
+  const prefix = `users/${userId}/boards/${boardId}/cards/${cardId}/illustration`;
+  const result = await list({ prefix, limit: 100, token: PRIVATE_BLOB_TOKEN });
+  const newest = result.blobs
+    .filter((blob) => ILLUSTRATION_PATH.test(`/${blob.pathname}`))
+    .sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime())[0];
+  return newest?.url ?? null;
 }
 
 /**

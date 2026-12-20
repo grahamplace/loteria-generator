@@ -129,6 +129,15 @@ export function AdminBoardCardsGrid({
   useEffect(() => {
     const delta = messages.delta;
     if (!delta || delta.length === 0) return;
+    // The export, preview and appearance controls render from the page's
+    // server props, not from this grid's state. Refresh once a card settles so
+    // they also get its new image URL instead of the browser's cached old one.
+    const settled = delta.some((m) => {
+      if (m.topic !== 'cardUpdated') return false;
+      const { status } = m.data as CardUpdatedPayload;
+      return status === 'completed' || status === 'error';
+    });
+    if (settled) router.refresh();
     setCards((prev) => {
       let next = prev;
       for (const m of delta) {
@@ -149,7 +158,17 @@ export function AdminBoardCardsGrid({
       }
       return next;
     });
-  }, [messages.delta]);
+  }, [messages.delta, router]);
+
+  // The subscription pauses while the tab is hidden, so anything that finished
+  // in the meantime was missed. Catch up from the server on return.
+  useEffect(() => {
+    function onVisible() {
+      if (document.visibilityState === 'visible') router.refresh();
+    }
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [router]);
 
   const liveDisconnected = connectionStatus === 'error' || connectionStatus === 'closed';
 

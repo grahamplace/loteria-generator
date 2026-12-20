@@ -37,9 +37,12 @@ export async function streamToBuffer(stream: ReadableStream<Uint8Array>): Promis
  *
  * These are private per-user images so they must never reach a shared cache,
  * but the previous `no-cache` forced a full revalidation — and therefore a
- * blob read plus a sharp re-encode — on every board revisit. The source blob
- * is immutable once written (a replaced illustration gets a new blob URL), so
- * the browser can hold it for an hour before asking again.
+ * blob read plus a sharp re-encode — on every board revisit. The browser may
+ * hold a response for an hour, so two things must stay true: every page puts a
+ * version in the image URL that changes when the card's image does, and
+ * illustration blobs are never rewritten in place (see uploadIllustration) —
+ * otherwise a read just after a rewrite returns the old bytes from the blob
+ * CDN and they get pinned here under the new version.
  */
 export const DERIVED_IMAGE_CACHE_CONTROL = 'private, max-age=3600, must-revalidate';
 

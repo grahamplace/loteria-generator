@@ -22,6 +22,7 @@ vi.mock('@/db', () => ({
 }));
 vi.mock('@/lib/blob', () => ({
   uploadIllustration: vi.fn(),
+  deleteReplacedIllustrations: vi.fn(),
   base64ToBuffer: vi.fn(),
   deleteCardImages: vi.fn(),
   uploadOriginalImage: vi.fn(),
