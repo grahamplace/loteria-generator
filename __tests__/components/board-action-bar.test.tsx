@@ -59,6 +59,23 @@ describe('BoardActionBar card limit', () => {
   });
 });
 
+describe('BoardActionBar free-to-try badge', () => {
+  it('flags illustrating as free to try on a free board', () => {
+    renderBar({ cardCount: 0, maxCards: 4, isUnlocked: false });
+
+    const toggle = screen.getByRole('switch', { name: 'illustrated' });
+    expect(toggle).toHaveAccessibleDescription(/freeToTry/);
+    expect(screen.getByText('freeToTry')).toBeVisible();
+  });
+
+  it('drops the badge once the board is unlocked', () => {
+    renderBar({ cardCount: 4, maxCards: 54, isUnlocked: true });
+
+    expect(screen.getByRole('switch', { name: 'illustrated' })).toBeInTheDocument();
+    expect(screen.queryByText('freeToTry')).not.toBeInTheDocument();
+  });
+});
+
 describe('BoardActionBar picker tracking', () => {
   it('captures picker open and native cancel with the source', async () => {
     const posthog = (await import('posthog-js')).default;
