@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useParams } from 'next/navigation';
 import { Link, useRouter } from '@/i18n/navigation';
-import { Layers, Lock, Unlock, Upload } from 'lucide-react';
+import { Layers, Lock, Smartphone, Unlock, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -18,6 +18,8 @@ import { BoardCardGrid } from '@/components/board-card-grid';
 import { SheetUnlockBanner } from '@/components/sheet-unlock-banner';
 import { PhotoDropZone } from '@/components/photo-drop-zone';
 import { UnlockPrompt, type UnlockTrigger } from '@/components/unlock-prompt';
+import { PhoneLinkDialog } from '@/components/phone-upload/phone-link-dialog';
+import { usePhoneLink } from '@/hooks/use-phone-link';
 import { DefaultCardsPicker } from '@/components/default-cards-picker';
 import { toast } from 'sonner';
 import posthog from 'posthog-js';
@@ -61,6 +63,7 @@ function BoardEditor({ boardId }: { boardId: string }) {
     changePhotoMode,
     reillustrateCard,
     refreshCards,
+    syncCards,
     deleteCard,
     reorderCards,
     cardLimit,
@@ -72,6 +75,7 @@ function BoardEditor({ boardId }: { boardId: string }) {
   const wasEditingName = useRef(false);
   const [unlockPromptOpen, setUnlockPromptOpen] = useState(false);
   const [defaultsPickerOpen, setDefaultsPickerOpen] = useState(false);
+  const phoneLink = usePhoneLink(boardId, syncCards);
   const [unlockTrigger, setUnlockTrigger] = useState<UnlockTrigger>('card_limit');
 
   // Completes the Google-OAuth signup conversion started on the sign-up page:
@@ -335,6 +339,9 @@ function BoardEditor({ boardId }: { boardId: string }) {
               isUnlocked={board.isUnlocked}
               onUnlockRequired={handleCardLimitReached}
               onOpenDefaults={() => setDefaultsPickerOpen(true)}
+              onAddFromPhone={
+                board.viewingAsAdmin ? undefined : () => phoneLink.openDialog('action_bar')
+              }
             />
             {/* Cards; photos dropped anywhere here are added like the drop area above. */}
             <PhotoDropZone onDropFiles={(files) => actionBarRef.current?.dropFiles(files)}>
@@ -401,6 +408,15 @@ function BoardEditor({ boardId }: { boardId: string }) {
                         <Layers className="w-4 h-4" aria-hidden="true" />
                         {t('emptyStateAddClassic')}
                       </button>
+                      {!board.viewingAsAdmin && (
+                        <button
+                          onClick={() => phoneLink.openDialog('empty_state')}
+                          className="hidden min-h-11 basis-full items-center justify-center gap-2 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 lg:flex"
+                        >
+                          <Smartphone className="w-4 h-4" aria-hidden="true" />
+                          {t('emptyStateFromPhone')}
+                        </button>
+                      )}
                     </div>
                     <p className="mt-5 font-mono text-[11px] tracking-wider text-muted-foreground">
                       {t('emptyStateFreePaidNote', {
@@ -439,6 +455,8 @@ function BoardEditor({ boardId }: { boardId: string }) {
         open={unlockPromptOpen}
         onOpenChange={setUnlockPromptOpen}
       />
+
+      <PhoneLinkDialog phoneLink={phoneLink} cardCount={cards.length} />
 
       <DefaultCardsPicker
         open={defaultsPickerOpen}

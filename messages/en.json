@@ -350,7 +350,8 @@
         "cardFailedDesc": "Open the card to try again or use the original photo.",
         "imageBlocked": "This image can’t be illustrated",
         "imageBlockedDesc": "Characters from movies, TV, or brands are often blocked. Open the card to use the original photo."
-      }
+      },
+      "emptyStateFromPhone": "Photos on your phone? Scan a code"
     },
     "ActionBar": {
       "dropPhotos": "Drop photos to add cards",
@@ -386,7 +387,8 @@
         "convertFailedDesc": "{count, plural, =1 {# photo couldn’t be opened. Try saving it as a JPG first.} other {# photos couldn’t be opened. Try saving them as JPGs first.}}",
         "tooLargeTitle": "Image too large",
         "tooLargeDesc": "{count, plural, =1 {# photo is over the {maxSize} limit. Resize it or pick a smaller file.} other {# photos are over the {maxSize} limit. Resize them or pick smaller files.}}"
-      }
+      },
+      "addFromPhone": "From your phone"
     },
     "CardGrid": {
       "progress": {
@@ -498,6 +500,19 @@
       "cardLimitNote": "You’ve hit the {limit}-card limit for this board.",
       "empty": "All classics are on this board. Remove one to add another.",
       "cancel": "Cancel"
+    },
+    "PhoneLink": {
+      "title": "Add photos from your phone",
+      "description": "Scan with your phone’s camera. No sign-in needed.",
+      "qrLabel": "QR code that opens the photo uploader on your phone",
+      "loading": "Creating your code…",
+      "waiting": "Waiting for photos…",
+      "added": "{count, plural, one {# photo added} other {# photos added}}",
+      "expired": "This code expired.",
+      "error": "Couldn’t create a code.",
+      "newCode": "Get a new code",
+      "retry": "Try again",
+      "done": "Done"
     }
   },
   "CardMarquee": {
@@ -781,5 +796,27 @@
     "page": "Page {page} of {count}",
     "previous": "Previous boards",
     "next": "More boards"
+  },
+  "PhoneUpload": {
+    "metaTitle": "Add photos",
+    "choosePhotos": "Choose photos",
+    "addMore": "Add more photos",
+    "uploading": "Uploading {current} of {total}…",
+    "added": "{count, plural, one {# photo added. See it on your computer.} other {# photos added. See them on your computer.}}",
+    "fullLocked": "Your {limit} free cards are full. Unlock more on your computer.",
+    "full": "This set is full.",
+    "generationLimit": "This set has no illustrations left. Check your computer for options.",
+    "skipped": "{count, plural, one {# photo didn’t fit.} other {# photos didn’t fit.}}",
+    "failed": "Didn’t upload",
+    "unreadable": "Couldn’t read this photo",
+    "tooLarge": "Over {maxSize}",
+    "retry": "Try again",
+    "openBoard": "Open my board",
+    "photosLabel": "Photos from this phone",
+    "photoAlt": "Photo {number}",
+    "statusUploading": "Uploading",
+    "statusAdded": "Added",
+    "expiredTitle": "This code expired",
+    "expiredDesc": "Get a new code on your computer and scan it again."
   }
 }

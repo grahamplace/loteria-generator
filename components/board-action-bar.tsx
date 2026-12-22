@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useImperativeHandle, forwardRef } from 'react';
-import { ImagePlus, Upload, Plus, Unlock } from 'lucide-react';
+import { ImagePlus, Smartphone, Upload, Plus, Unlock } from 'lucide-react';
 import type { BoardStyleOptions } from '@/lib/themes/presets';
 import { toast } from 'sonner';
 import posthog from 'posthog-js';
@@ -27,6 +27,8 @@ interface BoardActionBarProps {
   isUnlocked: boolean;
   onUnlockRequired: () => void;
   onOpenDefaults: () => void;
+  /** Offers the scan-a-code upload on desktop. Omit to hide it. */
+  onAddFromPhone?: () => void;
   styleOptions?: BoardStyleOptions | null;
   photoMode?: PhotoMode;
   photoModeSaving: boolean;
@@ -51,6 +53,7 @@ export const BoardActionBar = forwardRef<BoardActionBarRef, BoardActionBarProps>
       isUnlocked,
       onUnlockRequired,
       onOpenDefaults,
+      onAddFromPhone,
       styleOptions,
       photoMode = 'illustrated',
       photoModeSaving,
@@ -212,6 +215,17 @@ export const BoardActionBar = forwardRef<BoardActionBarRef, BoardActionBarProps>
                 >
                   <Upload className="mr-2 h-4 w-4" />
                   {t('choosePhotos')}
+                </Button>
+              )}
+              {onAddFromPhone && cardCount < maxCards && (
+                <Button
+                  className="hidden min-h-11 touch-manipulation transition-colors lg:inline-flex"
+                  variant="outline"
+                  onClick={onAddFromPhone}
+                  disabled={photoModeSaving}
+                >
+                  <Smartphone className="mr-2 h-4 w-4" aria-hidden="true" />
+                  {t('addFromPhone')}
                 </Button>
               )}
               <Button

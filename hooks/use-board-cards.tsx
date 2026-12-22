@@ -92,6 +92,8 @@ interface UseBoardCardsReturn {
   deleteCard: (cardId: string) => Promise<void>;
   reorderCards: (startIndex: number, endIndex: number) => void;
   refreshCards: () => Promise<void>;
+  /** Pull in server changes (e.g. photos added from a phone) without dropping local previews. */
+  syncCards: () => Promise<void>;
   isUnlocked: boolean;
   cardLimit: number;
   /**
@@ -172,7 +174,7 @@ export function useBoardCards(
   // so the UI recovers even if the terminal 'completed' message is missed.
   // This poll is silent: it does not toggle isLoading and merges server state
   // into existing cards (preserving optimistic local previews).
-  const pollProcessingCards = useCallback(async () => {
+  const syncCards = useCallback(async () => {
     if (!boardId) return;
     try {
       const response = await fetch(`/api/boards/${boardId}/cards`);
@@ -197,12 +199,18 @@ export function useBoardCards(
         return;
       }
 
+      // Nothing is changing server-side. Leave state alone: phone uploads keep
+      // this running on an idle board, where a merge would re-render the
+      // preview and could undo a label edit that is still being saved.
+      if (!local.some((c) => c.isProcessing || c.status === 'pending')) return;
+
       // For any card the poll discovers as newly completed, preload the
       // illustration first so the UI doesn't flash the original photo + new
       // label when we flip processing → completed.
+      const processingIds = new Set(local.filter((c) => c.isProcessing).map((c) => c.id));
       await Promise.all(
         Array.from(serverById.values())
-          .filter((s) => s.status === 'completed' && s.illustrationUrl)
+          .filter((s) => processingIds.has(s.id) && s.status === 'completed' && s.illustrationUrl)
           .map((s) =>
             preloadImage(
               `/api/images/${boardId}/${s.id}/illustration?v=${new Date(s.updatedAt).getTime()}`
@@ -246,9 +254,9 @@ export function useBoardCards(
   const hasProcessing = cards.some((c) => c.isProcessing);
   useEffect(() => {
     if (!hasProcessing) return;
-    const id = setInterval(pollProcessingCards, 10_000);
+    const id = setInterval(syncCards, 10_000);
     return () => clearInterval(id);
-  }, [hasProcessing, pollProcessingCards]);
+  }, [hasProcessing, syncCards]);
 
   /**
    * Merge server-returned card state into local state, preserving the
@@ -765,6 +773,7 @@ export function useBoardCards(
     deleteCard,
     reorderCards,
     refreshCards: fetchCards,
+    syncCards,
     isUnlocked,
     cardLimit,
     CardStreamSubscriptions,

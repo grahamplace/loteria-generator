@@ -68,6 +68,17 @@ export const createCardSchema = z.object({
   cropData: cropDataSchema.optional(),
 });
 
+// POST /api/phone-upload
+export const phoneUploadSchema = z.object({
+  boardId: z.string().uuid(),
+  originalImageBase64: base64ImageString.regex(
+    /^data:image\/\w+;base64,/,
+    'Must be a base64-encoded image data URL'
+  ),
+  label: z.string().max(200).optional(),
+  locale: z.enum(['en', 'es-MX']).optional(),
+});
+
 // PATCH /api/boards/[boardId]/cards
 export const updateCardSchema = z.object({
   cardId: z.string().uuid(),
