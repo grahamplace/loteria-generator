@@ -45,6 +45,12 @@ test.describe('phone upload', () => {
     await expect(page.getByText('1 photo added')).toBeVisible({ timeout: 15_000 });
     await page.getByRole('button', { name: 'Done' }).click();
     await expect(page.getByText('1/4').first()).toBeVisible();
+
+    // The phone can carry on into the real board, by way of sign-in.
+    await phonePage.getByRole('link', { name: 'Open my board' }).click();
+    await expect(phonePage).toHaveURL(
+      new RegExp(`/sign-in\\?callbackUrl=${encodeURIComponent(`/boards/${boardId}`)}$`)
+    );
     await phone.close();
   });
 });

@@ -811,6 +811,7 @@
     "unreadable": "Couldn’t read this photo",
     "tooLarge": "Over {maxSize}",
     "retry": "Try again",
+    "openBoard": "Open my board",
     "photosLabel": "Photos from this phone",
     "photoAlt": "Photo {number}",
     "statusUploading": "Uploading",

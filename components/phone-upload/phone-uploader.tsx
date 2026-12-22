@@ -18,6 +18,7 @@ import { UPLOAD_IMAGE_ACCEPT } from '@/lib/image-formats';
 import type { PhotoMode } from '@/lib/themes/presets';
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_DISPLAY } from '@/lib/upload-limits';
 import { cn } from '@/lib/utils';
+import { Link } from '@/i18n/navigation';
 
 type PhotoStatus = 'waiting' | 'uploading' | 'added' | 'failed' | 'unreadable' | 'tooLarge';
 
@@ -300,6 +301,20 @@ export function PhoneUploader({
             </li>
           ))}
         </ul>
+      )}
+
+      {/* Signed out, this goes through sign-in and back to the board. Hidden
+          mid-upload, when leaving would drop the photos still waiting. */}
+      {!uploading && (
+        <Button
+          asChild
+          variant="outline"
+          className="mt-auto min-h-11 touch-manipulation self-center"
+        >
+          <Link href={`/boards/${boardId}`} prefetch={false}>
+            {t('openBoard')}
+          </Link>
+        </Button>
       )}
     </main>
   );

@@ -811,6 +811,7 @@
     "unreadable": "No se pudo leer esta foto",
     "tooLarge": "Supera {maxSize}",
     "retry": "Reintentar",
+    "openBoard": "Abrir mi tablero",
     "photosLabel": "Fotos de este celular",
     "photoAlt": "Foto {number}",
     "statusUploading": "Subiendo",
