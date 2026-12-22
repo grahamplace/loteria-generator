@@ -350,7 +350,8 @@
         "cardFailedDesc": "Abre la carta para reintentar o usar la foto original.",
         "imageBlocked": "Esta imagen no se puede ilustrar",
         "imageBlockedDesc": "Los personajes de películas, series o marcas suelen estar bloqueados. Abre la carta para usar la foto original."
-      }
+      },
+      "emptyStateFromPhone": "¿Tus fotos están en tu celular? Escanea un código"
     },
     "ActionBar": {
       "dropPhotos": "Suelta fotos para agregar cartas",
@@ -386,7 +387,8 @@
         "convertFailedDesc": "{count, plural, =1 {No se pudo abrir # foto. Intenta guardarla primero como JPG.} other {No se pudieron abrir # fotos. Intenta guardarlas primero como JPG.}}",
         "tooLargeTitle": "Imagen demasiado grande",
         "tooLargeDesc": "{count, plural, =1 {# foto supera el límite de {maxSize}. Redúcela o elige un archivo más pequeño.} other {# fotos superan el límite de {maxSize}. Redúcelas o elige archivos más pequeños.}}"
-      }
+      },
+      "addFromPhone": "Desde tu celular"
     },
     "CardGrid": {
       "progress": {
@@ -498,6 +500,19 @@
       "cardLimitNote": "Has alcanzado el límite de {limit} cartas para este tablero.",
       "empty": "Todas las clásicas están en este tablero. Quita una para agregar otra.",
       "cancel": "Cancelar"
+    },
+    "PhoneLink": {
+      "title": "Agrega fotos desde tu celular",
+      "description": "Escanea con la cámara de tu celular. No necesitas iniciar sesión.",
+      "qrLabel": "Código QR que abre en tu celular la página para subir fotos",
+      "loading": "Creando tu código…",
+      "waiting": "Esperando tus fotos…",
+      "added": "{count, plural, one {# foto agregada} other {# fotos agregadas}}",
+      "expired": "Este código ya venció.",
+      "error": "No se pudo crear el código.",
+      "newCode": "Obtener otro código",
+      "retry": "Reintentar",
+      "done": "Listo"
     }
   },
   "CardMarquee": {
@@ -781,5 +796,26 @@
     "page": "Página {page} de {count}",
     "previous": "Tableros anteriores",
     "next": "Más tableros"
+  },
+  "PhoneUpload": {
+    "metaTitle": "Agregar fotos",
+    "choosePhotos": "Seleccionar fotos",
+    "addMore": "Agregar más fotos",
+    "uploading": "Subiendo {current} de {total}…",
+    "added": "{count, plural, one {# foto agregada. Mírala en tu computadora.} other {# fotos agregadas. Míralas en tu computadora.}}",
+    "fullLocked": "Ya usaste tus {limit} cartas gratis. Desbloquea más en tu computadora.",
+    "full": "Este juego está completo.",
+    "generationLimit": "A este juego ya no le quedan ilustraciones. Revisa las opciones en tu computadora.",
+    "skipped": "{count, plural, one {# foto ya no cupo.} other {# fotos ya no cupieron.}}",
+    "failed": "No se subió",
+    "unreadable": "No se pudo leer esta foto",
+    "tooLarge": "Supera {maxSize}",
+    "retry": "Reintentar",
+    "photosLabel": "Fotos de este celular",
+    "photoAlt": "Foto {number}",
+    "statusUploading": "Subiendo",
+    "statusAdded": "Agregada",
+    "expiredTitle": "Este código ya venció",
+    "expiredDesc": "Obtén otro código en tu computadora y escanéalo."
   }
 }

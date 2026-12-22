@@ -14,6 +14,8 @@ export default function robots(): MetadataRoute.Robots {
           '/boards/',
           '/account/',
           '/start',
+          '/add-photos',
+          '/p/',
           '/sign-in',
           '/sign-up',
           '/forgot-password',

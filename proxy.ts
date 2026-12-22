@@ -24,7 +24,7 @@ const authRoutes = ['/sign-in', '/sign-up', '/forgot-password'];
 // with its own root layout, or a bare route handler like /redeem). next-intl
 // middleware would otherwise rewrite these into the [locale] segment (e.g.
 // /redeem → /en/redeem) where nothing resolves, producing a 404.
-const nonLocalizedRoots = ['/admin', '/redeem', '/unsubscribe'];
+const nonLocalizedRoots = ['/admin', '/redeem', '/unsubscribe', '/p'];
 
 // The URL prefix for Spanish is always '/es', even though the locale token is 'es-MX'.
 const SPANISH_PREFIX = '/es';
