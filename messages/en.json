@@ -472,6 +472,7 @@
       "notesRequired": "Describe what to change.",
       "reillustrateButton": "Edit illustration",
       "reillustrateLimitLocked": "You’ve used this board’s free illustrations.",
+      "newPhotoLimit": "No illustrations left for new photos.",
       "reillustrateLimit": "This board has used all its illustrations, including redos. You can still edit names and export.",
       "reillustrateUnlock": "Unlock board",
       "reillustrateError": "Couldn’t start the illustration. Try again.",

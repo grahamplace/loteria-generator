@@ -583,7 +583,10 @@ export function useBoardCards(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ photoMode }),
       });
-      if (!response.ok) throw new Error('Failed to change card photo mode');
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new ReillustrateError(body.code ?? 'UNKNOWN');
+      }
       const { card } = await response.json();
       mergeServerCard(cardId, card);
     },

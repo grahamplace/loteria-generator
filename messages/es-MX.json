@@ -472,6 +472,7 @@
       "notesRequired": "Describe qué quieres cambiar.",
       "reillustrateButton": "Editar ilustración",
       "reillustrateLimitLocked": "Ya usaste las ilustraciones gratis de este tablero.",
+      "newPhotoLimit": "Ya no quedan ilustraciones para fotos nuevas.",
       "reillustrateLimit": "Ya usaste todas las ilustraciones de este tablero, incluidas las que editaste. Aún puedes cambiar los nombres y exportar.",
       "reillustrateUnlock": "Desbloquear tablero",
       "reillustrateError": "No se pudo iniciar la ilustración. Inténtalo de nuevo.",

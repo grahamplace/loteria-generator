@@ -25,6 +25,7 @@ vi.mock('next-intl', () => ({
         notesPlaceholder: 'Make the background yellow, include my hat…',
         notesRequired: 'Describe what to change.',
         reillustrateButton: 'Edit illustration',
+        newPhotoLimit: 'No illustrations left for new photos.',
         reillustrateLimitLocked: 'You’ve used this board’s free illustrations.',
         reillustrateLimit: 'You’ve used all the illustrations for this board.',
         reillustrateUnlock: 'Unlock board',
@@ -225,5 +226,18 @@ describe('CardEditModal notes + re-illustrate', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try illustration again' }));
     await waitFor(() => expect(onChangePhotoMode).toHaveBeenCalledWith('illustrated'));
     expect(onReillustrate).not.toHaveBeenCalled();
+  });
+
+  it('explains the limit when a photo cannot be switched to an illustration', async () => {
+    renderModal({
+      preserveOriginal: true,
+      onChangePhotoMode: vi
+        .fn()
+        .mockRejectedValue(new ReillustrateError('GENERATION_LIMIT_REACHED')),
+    });
+    fireEvent.click(screen.getByRole('radio', { name: 'Use illustration' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No illustrations left for new photos.'
+    );
   });
 });

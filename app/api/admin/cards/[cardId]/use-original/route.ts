@@ -30,7 +30,7 @@ export async function POST(
       return NextResponse.json({ error: 'Card has no uploaded photo to use' }, { status: 400 });
     }
 
-    const updatedCard = await changeCardPhotoMode(card, 'original');
+    const updatedCard = await changeCardPhotoMode(card, 'original', null);
 
     return NextResponse.json({ card: updatedCard });
   } catch (error) {

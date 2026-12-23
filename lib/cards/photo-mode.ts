@@ -1,5 +1,6 @@
 import { and, eq } from 'drizzle-orm';
-import { db, cards, type Card } from '@/db';
+import { db, cards, type Board, type Card } from '@/db';
+import { isIllustrationLimitReached } from '@/lib/cards/illustration-limit';
 import { inngest } from '@/lib/inngest/client';
 import { cardGenerateRequested } from '@/lib/inngest/events';
 import { invalidateBoardPreview } from '@/lib/invalidate-board-preview';
@@ -7,13 +8,22 @@ import type { PhotoMode } from '@/lib/themes/presets';
 import { findCardIllustration } from '@/lib/blob';
 
 export class CardPhotoModeError extends Error {
-  constructor(public code: 'NO_PHOTO' | 'BUSY' | 'CONFLICT' | 'QUEUE_FAILED') {
+  constructor(
+    public code: 'NO_PHOTO' | 'BUSY' | 'CONFLICT' | 'QUEUE_FAILED' | 'GENERATION_LIMIT_REACHED'
+  ) {
     super(code);
   }
 }
 
-/** Change the active face without discarding the drawing or original-photo crop. */
-export async function changeCardPhotoMode(card: Card, mode: PhotoMode): Promise<Card> {
+/**
+ * Change the active face without discarding the drawing or original-photo crop.
+ * `limitBoard` is the board whose illustration limit applies; null skips it.
+ */
+export async function changeCardPhotoMode(
+  card: Card,
+  mode: PhotoMode,
+  limitBoard: Board | null
+): Promise<Card> {
   if (card.isDefault || !card.originalImageUrl) throw new CardPhotoModeError('NO_PHOTO');
   if (card.status === 'processing' || card.status === 'pending')
     throw new CardPhotoModeError('BUSY');
@@ -25,6 +35,8 @@ export async function changeCardPhotoMode(card: Card, mode: PhotoMode): Promise<
   if (mode === 'illustrated' && !savedIllustrationUrl)
     savedIllustrationUrl = await findCardIllustration(card.userId, card.boardId, card.id);
   const needsGeneration = mode === 'illustrated' && !savedIllustrationUrl;
+  if (needsGeneration && limitBoard && isIllustrationLimitReached(card, limitBoard))
+    throw new CardPhotoModeError('GENERATION_LIMIT_REACHED');
   const [updated] = await db
     .update(cards)
     .set({

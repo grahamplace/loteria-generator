@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Card } from '@/db/schema';
+import type { Board, Card } from '@/db/schema';
 import type { NextRequest } from 'next/server';
 
 const mocks = vi.hoisted(() => ({
   find: vi.fn(),
+  findBoard: vi.fn(),
   write: vi.fn(),
   send: vi.fn(),
   stored: vi.fn(),
@@ -14,7 +15,7 @@ vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
 vi.mock('@/db', async () => ({
   ...(await import('@/db/schema')),
   db: {
-    query: { cards: { findFirst: mocks.find } },
+    query: { cards: { findFirst: mocks.find }, boards: { findFirst: mocks.findBoard } },
     update: () => ({
       set: (patch: Partial<Card>) => {
         mocks.write(patch);
@@ -38,6 +39,7 @@ const boardId = '00000000-0000-0000-0000-000000000002';
 const original = 'https://private.blob/original.png';
 const illustration = 'https://private.blob/illustration.png';
 let card: Card;
+let board: Pick<Board, 'isUnlocked' | 'generationLimitOverride' | 'imageGenerationsUsed'>;
 const crop = { x: 10, y: 20, width: 100, height: 150 };
 function request(photoMode: unknown) {
   return new Request('http://localhost/api/boards/board/cards/card/photo-mode', {
@@ -80,6 +82,8 @@ beforeEach(() => {
     updatedAt: new Date(),
   };
   mocks.find.mockImplementation(async () => card);
+  board = { isUnlocked: true, generationLimitOverride: null, imageGenerationsUsed: 0 };
+  mocks.findBoard.mockImplementation(async () => board);
 });
 
 describe('card photo mode', () => {
@@ -110,6 +114,35 @@ describe('card photo mode', () => {
       })
     );
     expect(mocks.write.mock.calls[0][0]).not.toHaveProperty('label');
+  });
+  it.each([
+    ['paid', true, 100],
+    ['free', false, 4],
+  ])('refuses a first illustration at the %s new-photo limit', async (_, isUnlocked, used) => {
+    board = { ...board, isUnlocked, imageGenerationsUsed: used - 1 };
+    expect((await change('illustrated')).status).toBe(200);
+    mocks.write.mockClear();
+    mocks.send.mockClear();
+    board.imageGenerationsUsed = used;
+    const response = await change('illustrated');
+    expect(response.status).toBe(403);
+    expect((await response.json()).code).toBe('GENERATION_LIMIT_REACHED');
+    expect(mocks.write).not.toHaveBeenCalled();
+    expect(mocks.send).not.toHaveBeenCalled();
+  });
+  it('still switches between existing faces at the limit', async () => {
+    board.imageGenerationsUsed = 150;
+    expect((await change('original')).status).toBe(200);
+    card.savedIllustrationUrl = illustration;
+    expect((await change('illustrated')).status).toBe(200);
+    expect(mocks.send).not.toHaveBeenCalled();
+  });
+  it('does not limit the admin', async () => {
+    vi.mocked(auth.api.getSession).mockResolvedValue({
+      user: { id: 'owner', email: 'graham@stonecutterlabs.com' },
+    } as never);
+    board.imageGenerationsUsed = 150;
+    expect((await change('illustrated')).status).toBe(200);
   });
   it('re-dispatches a sheet card with fromSheet so it keeps the overlay and skips detection', async () => {
     card = { ...card, fromSheet: true, cropData: null };
