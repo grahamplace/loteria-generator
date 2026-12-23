@@ -123,6 +123,21 @@ describe('POST /api/boards/[boardId]/cards admin skipLabeling', () => {
     expect(sendMock.mock.calls[0][0].data.skipLabeling).toBeFalsy();
   });
 
+  it('paid board: new photos still stop at 100, before the redo allowance', async () => {
+    vi.mocked(auth.api.getSession).mockResolvedValue(USER as never);
+    boardsFindFirst.mockResolvedValue({
+      id: 'board-1',
+      userId: 'user-1',
+      isUnlocked: true,
+      imageGenerationsUsed: 100,
+    });
+
+    const res = await POST(makeReq({ originalImageBase64: IMG }), { params });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: 'GENERATION_LIMIT_REACHED', limit: 100 });
+    expect(sendMock).not.toHaveBeenCalled();
+  });
+
   it('admin respects the maximum card limit', async () => {
     vi.mocked(auth.api.getSession).mockResolvedValue(ADMIN as never);
     boardsFindFirst.mockResolvedValue({

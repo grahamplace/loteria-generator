@@ -349,9 +349,16 @@
         "cardFailed": "No pudimos ilustrar esta carta",
         "cardFailedDesc": "Abre la carta para reintentar o usar la foto original.",
         "imageBlocked": "Esta imagen no se puede ilustrar",
-        "imageBlockedDesc": "Los personajes de películas, series o marcas suelen estar bloqueados. Abre la carta para usar la foto original."
+        "imageBlockedDesc": "Los personajes de películas, series o marcas suelen estar bloqueados. Abre la carta para usar la foto original.",
+        "cardLimitTitle": "Llegaste al límite de cartas",
+        "cardLimitDesc": "En esta tabla caben hasta {limit} cartas.",
+        "generationLimitTitle": "Ya no quedan ilustraciones para fotos nuevas",
+        "generationLimitDesc": "Ya usaste las {limit} ilustraciones de esta tabla. Editar una ilustración también cuenta, y eliminar una carta no te devuelve ilustraciones. Para otro juego de cartas, crea una tabla nueva.",
+        "generationLimitDescLocked": "Ya usaste las {limit} ilustraciones gratis de esta tabla. Eliminar una carta no te devuelve ilustraciones. Desbloquea la tabla para agregar más."
       },
-      "emptyStateFromPhone": "¿Tus fotos están en tu celular? Escanea un código"
+      "emptyStateFromPhone": "¿Tus fotos están en tu celular? Escanea un código",
+      "illustrationsLeft": "{count, plural, =0 {Ya no quedan ilustraciones} one {Queda # ilustración} other {Quedan # ilustraciones}}",
+      "redosLeft": "{count, plural, =0 {Ya no quedan ediciones de ilustración} one {Queda # edición de ilustración} other {Quedan # ediciones de ilustración}}"
     },
     "ActionBar": {
       "dropPhotos": "Suelta fotos para agregar cartas",
@@ -465,7 +472,8 @@
       "notesRequired": "Describe qué quieres cambiar.",
       "reillustrateButton": "Editar ilustración",
       "reillustrateLimitLocked": "Ya usaste las ilustraciones gratis de este tablero.",
-      "reillustrateLimit": "Ya usaste todas las ilustraciones de este tablero.",
+      "newPhotoLimit": "Ya no quedan ilustraciones para fotos nuevas.",
+      "reillustrateLimit": "Ya usaste todas las ilustraciones de este tablero, incluidas las que editaste. Aún puedes cambiar los nombres y exportar.",
       "reillustrateUnlock": "Desbloquear tablero",
       "reillustrateError": "No se pudo iniciar la ilustración. Inténtalo de nuevo.",
       "deleteButton": "Eliminar",
@@ -805,7 +813,7 @@
     "added": "{count, plural, one {# foto agregada. Mírala en tu computadora.} other {# fotos agregadas. Míralas en tu computadora.}}",
     "fullLocked": "Ya usaste tus {limit} cartas gratis. Desbloquea más en tu computadora.",
     "full": "Este juego está completo.",
-    "generationLimit": "A este juego ya no le quedan ilustraciones. Revisa las opciones en tu computadora.",
+    "generationLimit": "Ya usaste todas las ilustraciones de este juego para fotos nuevas. Editar una ilustración también cuenta.",
     "skipped": "{count, plural, one {# foto ya no cupo.} other {# fotos ya no cupieron.}}",
     "failed": "No se subió",
     "unreadable": "No se pudo leer esta foto",
@@ -817,6 +825,7 @@
     "statusUploading": "Subiendo",
     "statusAdded": "Agregada",
     "expiredTitle": "Este código ya venció",
-    "expiredDesc": "Obtén otro código en tu computadora y escanéalo."
+    "expiredDesc": "Obtén otro código en tu computadora y escanéalo.",
+    "generationLimitLocked": "Ya usaste las ilustraciones gratis de este juego. Desbloquéalo en tu computadora."
   }
 }

@@ -132,6 +132,32 @@ describe('POST reillustrate', () => {
     expect((await response.json()).code).toBe('GENERATION_LIMIT_REACHED');
     expect(mocks.send).not.toHaveBeenCalled();
   });
+  it('a paid board can redo past 100, up to 150', async () => {
+    const board = {
+      id: boardId,
+      userId: 'owner',
+      isUnlocked: true,
+      generationLimitOverride: null,
+    };
+    card = { ...card, preserveOriginal: false };
+    mocks.findBoard.mockResolvedValue({ ...board, imageGenerationsUsed: 149 });
+    expect((await run('x')).status).toBe(200);
+    mocks.findBoard.mockResolvedValue({ ...board, imageGenerationsUsed: 150 });
+    expect((await run('x')).status).toBe(403);
+  });
+  it('a photo that was never drawn counts as a new photo, not a redo', async () => {
+    mocks.findBoard.mockResolvedValue({
+      id: boardId,
+      userId: 'owner',
+      isUnlocked: true,
+      generationLimitOverride: null,
+      imageGenerationsUsed: 100,
+    });
+    card = { ...card, preserveOriginal: true, savedIllustrationUrl: null };
+    expect((await run('x')).status).toBe(403);
+    card = { ...card, savedIllustrationUrl: 'https://private.blob/drawing.png' };
+    expect((await run('x')).status).toBe(200);
+  });
   it('admin bypasses the generation limit', async () => {
     mocks.isAdmin.mockReturnValue(true);
     mocks.findBoard.mockResolvedValue({

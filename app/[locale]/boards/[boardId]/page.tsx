@@ -26,6 +26,7 @@ import posthog from 'posthog-js';
 import { LanguageSwitch } from '@/components/language-switch';
 import { useTranslations, useLocale } from 'next-intl';
 import { FREE_CARD_LIMIT, TOTAL_CARD_COUNT } from '@/lib/constants';
+import { illustrationsLeftNotice } from '@/lib/boards/illustrations-left';
 import { useUnlockPriceDisplay } from '@/hooks/use-unlock-price';
 import {
   OnboardingTrigger,
@@ -53,6 +54,8 @@ function BoardEditor({ boardId }: { boardId: string }) {
     updateBoard,
     refreshBoard,
     pendingPhotoMode,
+    illustrationsRemaining,
+    refreshIllustrationsRemaining,
   } = useBoard(boardId);
   const {
     cards,
@@ -116,6 +119,21 @@ function BoardEditor({ boardId }: { boardId: string }) {
     wasEditingName.current = isEditingName;
   }, [boardId, isEditingName]);
 
+  // Each finished illustration uses one up. Debounced so a batch refreshes once.
+  const processingCount = cards.filter((c) => c.status === 'processing' || c.isProcessing).length;
+  const previousProcessingCount = useRef(0);
+  const countIsStale = useRef(false);
+  useEffect(() => {
+    if (processingCount < previousProcessingCount.current) countIsStale.current = true;
+    previousProcessingCount.current = processingCount;
+    if (!countIsStale.current || !board?.isUnlocked) return;
+    const timer = setTimeout(() => {
+      countIsStale.current = false;
+      void refreshIllustrationsRemaining();
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [processingCount, board?.isUnlocked, refreshIllustrationsRemaining]);
+
   // Update edited name when board loads
   useEffect(() => {
     if (board?.name) {
@@ -159,7 +177,6 @@ function BoardEditor({ boardId }: { boardId: string }) {
   }
 
   const isLoading = boardLoading || cardsLoading;
-  const processingCards = cards.filter((c) => c.status === 'processing' || c.isProcessing);
   const atCardLimit = !board?.isUnlocked && cards.length >= cardLimit;
 
   // Convert BoardCard to format expected by components
@@ -197,6 +214,10 @@ function BoardEditor({ boardId }: { boardId: string }) {
   const alreadyAddedDefaultIds = new Set(
     cards.map((c) => c.defaultCardId).filter((id): id is string => !!id)
   );
+  const leftNotice =
+    board?.isUnlocked && illustrationsRemaining && board.photoMode !== 'original'
+      ? illustrationsLeftNotice(illustrationsRemaining, cards.length >= cardLimit)
+      : null;
   const remainingSlots = Math.max(0, cardLimit - cards.length);
 
   if (isLoading) {
@@ -331,7 +352,7 @@ function BoardEditor({ boardId }: { boardId: string }) {
               onFilesSelected={handleFilesSelected}
               cardCount={cards.length}
               maxCards={cardLimit}
-              processingCount={processingCards.length}
+              processingCount={processingCount}
               styleOptions={board.styleOptions}
               photoMode={pendingPhotoMode ?? board.photoMode}
               photoModeSaving={pendingPhotoMode !== null}
@@ -353,6 +374,13 @@ function BoardEditor({ boardId }: { boardId: string }) {
                       <span className="ml-2 font-normal tracking-normal tabular-nums">
                         {cards.length}/{cardLimit}
                       </span>
+                      {leftNotice && (
+                        <span className="ml-2 font-normal normal-case tracking-normal tabular-nums text-foreground">
+                          {t(leftNotice.kind === 'redos' ? 'redosLeft' : 'illustrationsLeft', {
+                            count: leftNotice.count,
+                          })}
+                        </span>
+                      )}
                     </h2>
                     <span className="text-[11px] font-mono text-muted-foreground hidden md:block">
                       {t('dragToReorder')}

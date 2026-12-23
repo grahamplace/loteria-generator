@@ -101,6 +101,9 @@ export interface CropData {
 // Generation limits
 export const IMAGE_GENERATION_LIMIT_FREE = 4;
 export const IMAGE_GENERATION_LIMIT_PAID = 100;
+// Redos allowed on a paid board past IMAGE_GENERATION_LIMIT_PAID. New photos stop
+// at that limit, so a paid board can't be emptied and reused for a second set.
+export const EXTRA_REILLUSTRATIONS_PAID = 50;
 
 // Per-board override (set by an admin) wins over the free/paid default.
 export function getGenerationLimit(board: {
@@ -111,6 +114,17 @@ export function getGenerationLimit(board: {
     board.generationLimitOverride ??
     (board.isUnlocked ? IMAGE_GENERATION_LIMIT_PAID : IMAGE_GENERATION_LIMIT_FREE)
   );
+}
+
+// Redos share the board's generation counter but may run past the new-photo
+// limit. An admin override is an exact cap for both.
+export function getReillustrationLimit(board: {
+  isUnlocked: boolean;
+  generationLimitOverride: number | null;
+}): number {
+  const extra =
+    board.isUnlocked && board.generationLimitOverride === null ? EXTRA_REILLUSTRATIONS_PAID : 0;
+  return getGenerationLimit(board) + extra;
 }
 
 // Boards table

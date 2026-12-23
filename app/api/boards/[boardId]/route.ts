@@ -2,9 +2,10 @@ import { mergeBoardStyles } from '@/lib/themes/presets';
 import { invalidateBoardPreview } from '@/lib/invalidate-board-preview';
 import { NextRequest, NextResponse } from 'next/server';
 import { getRequestSession } from '@/lib/api-session';
-import { db, boards, getGenerationLimit } from '@/db';
+import { db, boards, getGenerationLimit, getReillustrationLimit } from '@/db';
 import { eq, and, isNull } from 'drizzle-orm';
 import { updateBoardSchema } from '@/lib/validations';
+import { isAdminEmail } from '@/lib/admin';
 import { readableBoardWhere } from '@/lib/boards/readable-board';
 
 /**
@@ -39,11 +40,18 @@ export async function GET(
     // Include generation limit info
     const generationLimit = getGenerationLimit(board);
     const generationsRemaining = Math.max(0, generationLimit - board.imageGenerationsUsed);
+    const reillustrationsRemaining = Math.max(
+      0,
+      getReillustrationLimit(board) - board.imageGenerationsUsed
+    );
+    // The admin's own boards skip these limits, so there is nothing to count down.
+    const isUnlimited = board.userId === session.user.id && isAdminEmail(session.user.email);
 
     return NextResponse.json({
       board: { ...board, viewingAsAdmin: board.userId !== session.user.id },
       generationLimit,
-      generationsRemaining,
+      generationsRemaining: isUnlimited ? null : generationsRemaining,
+      reillustrationsRemaining: isUnlimited ? null : reillustrationsRemaining,
     });
   } catch (error) {
     console.error('Error fetching board:', error);

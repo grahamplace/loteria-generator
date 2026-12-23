@@ -288,6 +288,25 @@ export function useBoardCards(
     );
   }, []);
 
+  const showLimitToast = useCallback(
+    (data: { code: string; limit?: number }) => {
+      if (data.code === 'CARD_LIMIT_REACHED') {
+        toast.error(tToasts('cardLimitTitle'), {
+          description: tToasts('cardLimitDesc', { limit: cardLimit }),
+        });
+        return;
+      }
+      toast.error(tToasts('generationLimitTitle'), {
+        description: tToasts(isUnlocked ? 'generationLimitDesc' : 'generationLimitDescLocked', {
+          limit: data.limit ?? 0,
+        }),
+        // Longer than the default: this explains a rule, not just a failure.
+        duration: 12_000,
+      });
+    },
+    [tToasts, isUnlocked, cardLimit]
+  );
+
   const addCard = useCallback(
     async (file: File) => {
       const base64Image = await readFileAsDataURL(file);
@@ -329,7 +348,7 @@ export function useBoardCards(
           const data = await createResponse.json();
           if (data.code === 'CARD_LIMIT_REACHED' || data.code === 'GENERATION_LIMIT_REACHED') {
             setCards((prev) => prev.filter((c) => c.id !== tempId));
-            toast.error('Card limit reached', { description: data.message });
+            showLimitToast(data);
             return;
           }
           throw new Error('Failed to create card');
@@ -354,7 +373,7 @@ export function useBoardCards(
         toast.error('Failed to create card');
       }
     },
-    [boardId, mergeServerCard, photoMode]
+    [boardId, mergeServerCard, photoMode, showLimitToast]
   );
 
   const addCards = useCallback(
@@ -389,7 +408,7 @@ export function useBoardCards(
       });
 
       // Create cards on server SEQUENTIALLY to avoid number race condition
-      for (const fd of fileData) {
+      for (const [index, fd] of fileData.entries()) {
         try {
           const res = await fetch(`/api/boards/${boardId}/cards`, {
             method: 'POST',
@@ -400,14 +419,11 @@ export function useBoardCards(
           if (!res.ok) {
             const data = await res.json();
             if (data.code === 'CARD_LIMIT_REACHED' || data.code === 'GENERATION_LIMIT_REACHED') {
-              setCards((prev) => prev.filter((c) => c.id !== fd.tempId));
-              toast.error(
-                data.code === 'CARD_LIMIT_REACHED'
-                  ? 'Card limit reached'
-                  : 'Generation limit reached',
-                { description: data.message }
-              );
-              continue;
+              // Nothing after this one can succeed either.
+              const unsent = new Set(fileData.slice(index).map((item) => item.tempId));
+              setCards((prev) => prev.filter((c) => !unsent.has(c.id)));
+              showLimitToast(data);
+              break;
             }
             throw new Error('Failed to create card');
           }
@@ -432,7 +448,7 @@ export function useBoardCards(
         }
       }
     },
-    [boardId, mergeServerCard, photoMode]
+    [boardId, mergeServerCard, photoMode, showLimitToast]
   );
 
   const addDefaultCards = useCallback(
@@ -567,7 +583,10 @@ export function useBoardCards(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ photoMode }),
       });
-      if (!response.ok) throw new Error('Failed to change card photo mode');
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new ReillustrateError(body.code ?? 'UNKNOWN');
+      }
       const { card } = await response.json();
       mergeServerCard(cardId, card);
     },

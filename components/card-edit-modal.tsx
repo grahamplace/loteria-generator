@@ -101,6 +101,12 @@ function CardFacePreview({
   );
 }
 
+function illustrationErrorKind(err: unknown): 'limit' | 'other' {
+  return err instanceof ReillustrateError && err.code === 'GENERATION_LIMIT_REACHED'
+    ? 'limit'
+    : 'other';
+}
+
 export function CardEditModal({
   card,
   originalImage,
@@ -123,7 +129,7 @@ export function CardEditModal({
   const [label, setLabel] = useState(card.label);
   const [riddle, setRiddle] = useState(card.riddle ?? '');
   const [switching, setSwitching] = useState(false);
-  const [modeError, setModeError] = useState('');
+  const [modeError, setModeError] = useState<'' | 'limit' | 'other'>('');
   const [notes, setNotes] = useState(card.promptOverlay ?? '');
   const [reillustrating, setReillustrating] = useState(false);
   const [reillustrateError, setReillustrateError] = useState<'' | 'limit' | 'other'>('');
@@ -142,8 +148,8 @@ export function CardEditModal({
     setModeError('');
     try {
       await onChangePhotoMode(next);
-    } catch {
-      setModeError(t('photoModeError'));
+    } catch (err) {
+      setModeError(illustrationErrorKind(err));
     } finally {
       setSwitching(false);
     }
@@ -173,39 +179,39 @@ export function CardEditModal({
         seconds_since_last: secondsSinceLast,
       });
     } catch (err) {
-      setReillustrateError(
-        err instanceof ReillustrateError && err.code === 'GENERATION_LIMIT_REACHED'
-          ? 'limit'
-          : 'other'
-      );
+      setReillustrateError(illustrationErrorKind(err));
     } finally {
       setReillustrating(false);
     }
   }
 
-  const reillustrateErrorBlock = reillustrateError ? (
-    <div className="space-y-2">
-      <p role="alert" className="text-sm text-destructive">
-        {t(
-          reillustrateError === 'other'
-            ? 'reillustrateError'
-            : isLocked
-              ? 'reillustrateLimitLocked'
-              : 'reillustrateLimit'
+  const illustrationErrorBlock = (kind: '' | 'limit' | 'other', otherMessage: string) =>
+    kind ? (
+      <div className="space-y-2">
+        <p role="alert" className="text-sm text-destructive">
+          {kind === 'other'
+            ? otherMessage
+            : t(
+                isLocked
+                  ? 'reillustrateLimitLocked'
+                  : preserveOriginal
+                    ? 'newPhotoLimit'
+                    : 'reillustrateLimit'
+              )}
+        </p>
+        {kind === 'limit' && isLocked && onUnlockRequired && (
+          <Button
+            onClick={() => {
+              onUnlockRequired();
+              onClose();
+            }}
+          >
+            {t('reillustrateUnlock')}
+          </Button>
         )}
-      </p>
-      {reillustrateError === 'limit' && isLocked && onUnlockRequired && (
-        <Button
-          onClick={() => {
-            onUnlockRequired();
-            onClose();
-          }}
-        >
-          {t('reillustrateUnlock')}
-        </Button>
-      )}
-    </div>
-  ) : null;
+      </div>
+    ) : null;
+  const reillustrateErrorBlock = illustrationErrorBlock(reillustrateError, t('reillustrateError'));
 
   const handleSave = () => {
     if (label.trim()) {
@@ -285,11 +291,7 @@ export function CardEditModal({
               </div>
             </fieldset>
           )}
-          {modeError && (
-            <p role="alert" className="text-sm text-destructive">
-              {modeError}
-            </p>
-          )}
+          {illustrationErrorBlock(modeError, t('photoModeError'))}
           {processingError && onChangePhotoMode && (
             <div className="space-y-2">
               <p role="alert" className="text-sm text-destructive">
