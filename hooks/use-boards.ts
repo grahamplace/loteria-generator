@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import type { Board, BoardStyleOptions } from '@/db/schema';
 import type { PhotoMode } from '@/lib/themes/presets';
 import { FREE_BOARD_LIMIT } from '@/lib/constants';
+import type { IllustrationsRemaining } from '@/lib/boards/illustrations-left';
 import { BOARD_LIMIT_REACHED } from '@/lib/boards/board-limit-code';
 
 interface BoardSummary {
@@ -155,6 +156,18 @@ interface UseBoardReturn {
     photoMode?: import('@/lib/themes/presets').PhotoMode;
   }) => Promise<boolean>;
   refreshBoard: () => Promise<void>;
+  /** Null until loaded, and on boards without a limit (the admin's own). */
+  illustrationsRemaining: IllustrationsRemaining | null;
+  /** Re-reads only the remaining count, leaving unsaved board edits alone. */
+  refreshIllustrationsRemaining: () => Promise<void>;
+}
+
+function parseIllustrationsRemaining(data: {
+  generationsRemaining?: number | null;
+  reillustrationsRemaining?: number | null;
+}): IllustrationsRemaining | null {
+  if (data.generationsRemaining == null || data.reillustrationsRemaining == null) return null;
+  return { newPhotos: data.generationsRemaining, redos: data.reillustrationsRemaining };
 }
 
 /**
@@ -164,6 +177,8 @@ export function useBoard(boardId: string): UseBoardReturn {
   const t = useTranslations('Themes.Builder');
   const [board, setBoard] = useState<BoardWithCards | null>(null);
   const [pendingPhotoMode, setPendingPhotoMode] = useState<PhotoMode | null>(null);
+  const [illustrationsRemaining, setIllustrationsRemaining] =
+    useState<IllustrationsRemaining | null>(null);
   const updateQueue = useRef(Promise.resolve());
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -193,6 +208,7 @@ export function useBoard(boardId: string): UseBoardReturn {
 
       const data = await response.json();
       setBoard(data.board);
+      setIllustrationsRemaining(parseIllustrationsRemaining(data));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch board');
     } finally {
@@ -203,6 +219,16 @@ export function useBoard(boardId: string): UseBoardReturn {
   useEffect(() => {
     fetchBoard();
   }, [fetchBoard]);
+
+  const refreshIllustrationsRemaining = useCallback(async () => {
+    try {
+      const response = await fetch(`/api/boards/${boardId}`);
+      if (response.ok)
+        setIllustrationsRemaining(parseIllustrationsRemaining(await response.json()));
+    } catch {
+      // The count is a courtesy; the server enforces the limit either way.
+    }
+  }, [boardId]);
 
   const updateBoard = useCallback(
     (updates: {
@@ -248,5 +274,7 @@ export function useBoard(boardId: string): UseBoardReturn {
     error,
     updateBoard,
     refreshBoard: fetchBoard,
+    illustrationsRemaining,
+    refreshIllustrationsRemaining,
   };
 }

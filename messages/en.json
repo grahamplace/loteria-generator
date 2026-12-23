@@ -349,9 +349,16 @@
         "cardFailed": "Couldn’t illustrate this card",
         "cardFailedDesc": "Open the card to try again or use the original photo.",
         "imageBlocked": "This image can’t be illustrated",
-        "imageBlockedDesc": "Characters from movies, TV, or brands are often blocked. Open the card to use the original photo."
+        "imageBlockedDesc": "Characters from movies, TV, or brands are often blocked. Open the card to use the original photo.",
+        "cardLimitTitle": "Card limit reached",
+        "cardLimitDesc": "This board holds up to {limit} cards.",
+        "generationLimitTitle": "No illustrations left for new photos",
+        "generationLimitDesc": "This board has used its {limit} illustrations. Redos count too, and deleting a card doesn’t give one back. For a new set, start a new board.",
+        "generationLimitDescLocked": "This board has used its {limit} free illustrations. Deleting a card doesn’t give one back. Unlock the board to add more."
       },
-      "emptyStateFromPhone": "Photos on your phone? Scan a code"
+      "emptyStateFromPhone": "Photos on your phone? Scan a code",
+      "illustrationsLeft": "{count, plural, =0 {No illustrations left} one {# illustration left} other {# illustrations left}}",
+      "redosLeft": "{count, plural, =0 {No redos left} one {# redo left} other {# redos left}}"
     },
     "ActionBar": {
       "dropPhotos": "Drop photos to add cards",
@@ -465,7 +472,7 @@
       "notesRequired": "Describe what to change.",
       "reillustrateButton": "Edit illustration",
       "reillustrateLimitLocked": "You’ve used this board’s free illustrations.",
-      "reillustrateLimit": "You’ve used all the illustrations for this board.",
+      "reillustrateLimit": "This board has used all its illustrations, including redos. You can still edit names and export.",
       "reillustrateUnlock": "Unlock board",
       "reillustrateError": "Couldn’t start the illustration. Try again.",
       "deleteButton": "Delete",
@@ -805,7 +812,7 @@
     "added": "{count, plural, one {# photo added. See it on your computer.} other {# photos added. See them on your computer.}}",
     "fullLocked": "Your {limit} free cards are full. Unlock more on your computer.",
     "full": "This set is full.",
-    "generationLimit": "This set has no illustrations left. Check your computer for options.",
+    "generationLimit": "This set has used all its illustrations for new photos. Redos count too.",
     "skipped": "{count, plural, one {# photo didn’t fit.} other {# photos didn’t fit.}}",
     "failed": "Didn’t upload",
     "unreadable": "Couldn’t read this photo",
@@ -817,6 +824,7 @@
     "statusUploading": "Uploading",
     "statusAdded": "Added",
     "expiredTitle": "This code expired",
-    "expiredDesc": "Get a new code on your computer and scan it again."
+    "expiredDesc": "Get a new code on your computer and scan it again.",
+    "generationLimitLocked": "This set has used its free illustrations. Unlock it on your computer."
   }
 }

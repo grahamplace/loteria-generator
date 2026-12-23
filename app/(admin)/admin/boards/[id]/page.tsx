@@ -12,7 +12,7 @@ import { GenerationLimitForm } from '../../components/generation-limit-form';
 import Link from 'next/link';
 import { ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { getGenerationLimit } from '@/db/schema';
+import { getGenerationLimit, getReillustrationLimit } from '@/db/schema';
 import { isRetriableCard } from '@/lib/admin';
 import { describeBoardPayment } from '@/lib/admin-metrics';
 
@@ -76,6 +76,7 @@ export default async function AdminBoardDetailPage({
 
   const { board, ownerEmail, ownerName, ownerId } = data;
   const genLimit = getGenerationLimit(board);
+  const redoLimit = getReillustrationLimit(board);
   const now = new Date();
   const errorCount = boardCards.filter((c) => isRetriableCard(c, now)).length;
   const payment = describeBoardPayment(board);
@@ -135,6 +136,9 @@ export default async function AdminBoardDetailPage({
               <p className="text-xs text-muted-foreground">Generations</p>
               <p>
                 {board.imageGenerationsUsed}/{genLimit}
+                {redoLimit > genLimit && (
+                  <span className="ml-1 text-xs text-muted-foreground">(redos to {redoLimit})</span>
+                )}
                 {board.generationLimitOverride !== null && (
                   <span className="ml-1 text-xs text-muted-foreground">(override)</span>
                 )}

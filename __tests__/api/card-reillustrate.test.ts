@@ -132,6 +132,18 @@ describe('POST reillustrate', () => {
     expect((await response.json()).code).toBe('GENERATION_LIMIT_REACHED');
     expect(mocks.send).not.toHaveBeenCalled();
   });
+  it('a paid board can redo past 100, up to 150', async () => {
+    const board = {
+      id: boardId,
+      userId: 'owner',
+      isUnlocked: true,
+      generationLimitOverride: null,
+    };
+    mocks.findBoard.mockResolvedValue({ ...board, imageGenerationsUsed: 149 });
+    expect((await run('x')).status).toBe(200);
+    mocks.findBoard.mockResolvedValue({ ...board, imageGenerationsUsed: 150 });
+    expect((await run('x')).status).toBe(403);
+  });
   it('admin bypasses the generation limit', async () => {
     mocks.isAdmin.mockReturnValue(true);
     mocks.findBoard.mockResolvedValue({

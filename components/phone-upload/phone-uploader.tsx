@@ -218,7 +218,7 @@ export function PhoneUploader({
   if (expired) return <PhoneLinkExpired />;
 
   const limitMessage = generationLimit
-    ? t('generationLimit')
+    ? t(isUnlocked ? 'generationLimit' : 'generationLimitLocked')
     : isFull
       ? isUnlocked
         ? t('full')

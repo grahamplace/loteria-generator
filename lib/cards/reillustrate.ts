@@ -1,5 +1,5 @@
 import { and, eq } from 'drizzle-orm';
-import { db, cards, getGenerationLimit, type Board, type Card } from '@/db';
+import { db, cards, getReillustrationLimit, type Board, type Card } from '@/db';
 import { inngest } from '@/lib/inngest/client';
 import { cardGenerateRequested } from '@/lib/inngest/events';
 import { invalidateBoardPreview } from '@/lib/invalidate-board-preview';
@@ -27,7 +27,7 @@ export async function reillustrateCard(
   if (card.isDefault || !card.originalImageUrl) throw new CardReillustrateError('NO_PHOTO');
   if (card.status === 'processing' || card.status === 'pending')
     throw new CardReillustrateError('BUSY');
-  if (!opts.isAdmin && board.imageGenerationsUsed >= getGenerationLimit(board))
+  if (!opts.isAdmin && board.imageGenerationsUsed >= getReillustrationLimit(board))
     throw new CardReillustrateError('GENERATION_LIMIT_REACHED');
 
   const editIllustrationUrl =
