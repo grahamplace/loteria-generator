@@ -27,8 +27,8 @@ type CreateCardResult =
  * Adds one card to a board: enforces the card and generation limits, stores the
  * photo and queues the illustration. The caller must already have checked that
  * the request may write to `board`, either as its signed-in owner (`web`) or
- * through a scanned link (`phone`). `skipLabeling`, `skipIllustration` and
- * `cropData` only apply to the admin's boards.
+ * through a scanned link (`phone`). `skipIllustration` and `cropData` only
+ * apply to the admin's boards, as does `skipLabeling` without a label.
  */
 export async function createCardForBoard({
   board,
@@ -52,7 +52,7 @@ export async function createCardForBoard({
   const boardId = board.id;
   const { originalImageBase64, label } = input;
   const isAdmin = isAdminEmail(owner.email);
-  let skipLabeling = isAdmin && input.skipLabeling === true;
+  let skipLabeling = input.skipLabeling === true && (isAdmin || Boolean(label?.trim()));
   let skipIllustration = isAdmin && input.skipIllustration === true;
   const cropData = isAdmin ? (input.cropData ?? null) : null;
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 vi.mock('next-intl', () => ({
   useLocale: () => 'en',
@@ -107,5 +107,54 @@ describe('BoardActionBar picker tracking', () => {
       source: 'action_bar',
       card_count: 0,
     });
+  });
+});
+
+describe('BoardActionBar file names', () => {
+  function renderWithMode(photoMode: 'illustrated' | 'original') {
+    const onFilesSelected = vi.fn();
+    const { container } = render(
+      <BoardActionBar
+        cardCount={0}
+        maxCards={4}
+        isUnlocked={false}
+        onFilesSelected={onFilesSelected}
+        processingCount={0}
+        photoMode={photoMode}
+        photoModeSaving={false}
+        onPhotoModeChange={vi.fn()}
+        onUnlockRequired={vi.fn()}
+        onOpenDefaults={vi.fn()}
+      />
+    );
+    const file = new File(['x'], 'Tia Rosa.png', { type: 'image/png' });
+    const pick = () =>
+      fireEvent.change(container.querySelector('input[type="file"]')!, {
+        target: { files: [file] },
+      });
+    return { onFilesSelected, file, pick };
+  }
+
+  it('leaves naming to the AI unless the box is checked', async () => {
+    const { onFilesSelected, file, pick } = renderWithMode('illustrated');
+    expect(screen.getByRole('checkbox', { name: 'useFileNames' })).not.toBeChecked();
+    pick();
+    await waitFor(() =>
+      expect(onFilesSelected).toHaveBeenCalledWith([file], { useFileNames: false })
+    );
+  });
+
+  it('passes the choice along once checked', async () => {
+    const { onFilesSelected, file, pick } = renderWithMode('illustrated');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'useFileNames' }));
+    pick();
+    await waitFor(() =>
+      expect(onFilesSelected).toHaveBeenCalledWith([file], { useFileNames: true })
+    );
+  });
+
+  it('hides the box when photos are kept as-is, which always uses file names', () => {
+    renderWithMode('original');
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });
 });

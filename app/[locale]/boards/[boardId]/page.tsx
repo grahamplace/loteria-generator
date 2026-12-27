@@ -159,7 +159,7 @@ function BoardEditor({ boardId }: { boardId: string }) {
     });
   }
 
-  function handleFilesSelected(files: File[]) {
+  function handleFilesSelected(files: File[], options: { useFileNames: boolean }) {
     const slotsAvailable = cardLimit - cards.length;
     const filesToAdd = files.slice(0, slotsAvailable);
 
@@ -168,7 +168,7 @@ function BoardEditor({ boardId }: { boardId: string }) {
     }
 
     if (filesToAdd.length > 0) {
-      addCards(filesToAdd);
+      addCards(filesToAdd, options);
     }
   }
 

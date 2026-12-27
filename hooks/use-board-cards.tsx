@@ -84,7 +84,7 @@ interface UseBoardCardsReturn {
   isLoading: boolean;
   error: string | null;
   addCard: (file: File) => Promise<void>;
-  addCards: (files: File[]) => Promise<void>;
+  addCards: (files: File[], options?: { useFileNames?: boolean }) => Promise<void>;
   addDefaultCards: (defaultCardIds: string[]) => Promise<void>;
   updateCardLabel: (cardId: string, newLabel: string, newRiddle?: string) => Promise<void>;
   changePhotoMode: (cardId: string, photoMode: PhotoMode) => Promise<void>;
@@ -377,12 +377,13 @@ export function useBoardCards(
   );
 
   const addCards = useCallback(
-    async (files: File[]) => {
+    async (files: File[], { useFileNames = false }: { useFileNames?: boolean } = {}) => {
+      const labelFromFile = photoMode === 'original' || useFileNames;
       const fileData = await Promise.all(
         files.map(async (file) => ({
           base64: await readFileAsDataURL(file),
           tempId: createTempId(),
-          label: photoMode === 'original' ? filenameToLabel(file.name).slice(0, 200) : '',
+          label: labelFromFile ? filenameToLabel(file.name).slice(0, 200) : '',
         }))
       );
 
@@ -413,7 +414,11 @@ export function useBoardCards(
           const res = await fetch(`/api/boards/${boardId}/cards`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ originalImageBase64: fd.base64, label: fd.label }),
+            body: JSON.stringify({
+              originalImageBase64: fd.base64,
+              label: fd.label,
+              ...(fd.label && { skipLabeling: true }),
+            }),
           });
 
           if (!res.ok) {

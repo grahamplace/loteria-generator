@@ -106,7 +106,10 @@ describe('POST /api/boards/[boardId]/cards admin skipLabeling', () => {
     });
   });
 
-  it('non-admin: skipLabeling is ignored in the emitted event', async () => {
+  it.each([
+    ['keeps their own label', 'El Perro', true],
+    ['falls back to an AI label when theirs is blank', '  ', false],
+  ])('non-admin: %s', async (_name, label, skipLabeling) => {
     vi.mocked(auth.api.getSession).mockResolvedValue(USER as never);
     boardsFindFirst.mockResolvedValue({
       id: 'board-1',
@@ -115,12 +118,11 @@ describe('POST /api/boards/[boardId]/cards admin skipLabeling', () => {
       imageGenerationsUsed: 0,
     });
 
-    const res = await POST(
-      makeReq({ originalImageBase64: IMG, label: 'El Perro', skipLabeling: true }),
-      { params }
-    );
+    const res = await POST(makeReq({ originalImageBase64: IMG, label, skipLabeling: true }), {
+      params,
+    });
     expect(res.status).toBe(201);
-    expect(sendMock.mock.calls[0][0].data.skipLabeling).toBeFalsy();
+    expect(sendMock.mock.calls[0][0].data.skipLabeling).toBe(skipLabeling);
   });
 
   it('paid board: new photos still stop at 100, before the redo allowance', async () => {

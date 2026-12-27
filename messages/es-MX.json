@@ -365,6 +365,7 @@
       "ready": "listas",
       "processing": "procesando",
       "acceptedFormats": "PNG · JPG · HEIC · WebP · AVIF · TIFF hasta {maxSize}",
+      "useFileNames": "Usar el nombre del archivo como nombre de la carta",
       "choosePhotos": "Seleccionar fotos",
       "uploadPhotos": "Subir fotos",
       "exportTitle": "Exportar Lotería",
