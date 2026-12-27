@@ -234,7 +234,7 @@ describe('BoardCardGrid', () => {
     expect(container.querySelector('[data-icon="grip-vertical"]')).toBeNull();
   });
 
-  it('should use bg-accent badge for classic cards and bg-primary for custom cards', () => {
+  it('should use bg-accent badge for classic cards and the Classic print color for custom cards', () => {
     const mixedCards = [
       {
         ...mockCards[0],
@@ -251,16 +251,16 @@ describe('BoardCardGrid', () => {
     const { container } = render(<BoardCardGrid {...defaultProps} cards={mixedCards} />);
 
     // The number badge elements are identified by containing the card number text.
-    // They sit at absolute top-left of each card and carry either bg-accent or bg-primary.
+    // They sit at absolute top-left of each card and carry either bg-accent or the Classic badge color.
     const badges = container.querySelectorAll('.absolute.top-2.left-2');
     expect(badges).toHaveLength(2);
 
     // Classic card (isDefault: true) → green/accent badge
     expect(badges[0].classList.contains('bg-accent')).toBe(true);
-    expect(badges[0].classList.contains('bg-primary')).toBe(false);
+    expect(badges[0].classList.contains('bg-(--loteria-classic-badge)')).toBe(false);
 
-    // Custom card (isDefault: false) → red/primary badge
-    expect(badges[1].classList.contains('bg-primary')).toBe(true);
+    // Custom card (isDefault: false) → the orange the Classic theme prints
+    expect(badges[1].classList.contains('bg-(--loteria-classic-badge)')).toBe(true);
     expect(badges[1].classList.contains('bg-accent')).toBe(false);
   });
 

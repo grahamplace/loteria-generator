@@ -180,54 +180,77 @@ function loadImage(
   return loading;
 }
 
+/** Whether a six-digit hex color reads as light (perceived brightness over half). */
+export function isLightColor(hex: string): boolean {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return r * 0.299 + g * 0.587 + b * 0.114 > 140;
+}
+
+/** Line weights shared by the card border and the art that sits inside it. */
+const CARD_BORDER = { line: 4, gap: 8 };
+/** Height kept clear at the bottom of a card for its label. */
+const LABEL_BAND_PX = 58;
+
 /**
- * Draws a single card on the canvas at the specified position and size.
- * Includes hand-drawn border, feathered image, number badge, and label.
+ * Source rectangle for "object-fit: cover". `anchorY` picks which part survives
+ * a vertical crop: 0 keeps the top, 0.5 the center.
  */
-export function drawCard(
+export function coverCrop(
+  img: Pick<HTMLImageElement, 'naturalWidth' | 'naturalHeight'>,
+  targetAspect: number,
+  anchorY = 0.5
+) {
+  const { naturalWidth, naturalHeight } = img;
+  if (naturalWidth / naturalHeight > targetAspect) {
+    // Source is wider: crop the sides.
+    const sw = naturalHeight * targetAspect;
+    return { sx: (naturalWidth - sw) / 2, sy: 0, sw, sh: naturalHeight };
+  }
+  // Source is taller: crop the top and bottom.
+  const sh = naturalWidth / targetAspect;
+  return { sx: 0, sy: (naturalHeight - sh) * anchorY, sw: naturalWidth, sh };
+}
+
+/** Fills the card with art up to its border, leaving only the label band. */
+function drawFullArt(
   ctx: CanvasRenderingContext2D,
-  card: LotteriaCard,
   img: HTMLImageElement,
   x: number,
   y: number,
   cardWidth: number,
   cardHeight: number,
-  styleOptions: Pick<ResolvedBoardStyle, 'badgeColor' | 'labelColor'> & Partial<ResolvedBoardStyle>,
-  renderRiddle = false,
-  badgeSize = 70
+  border: ResolvedBoardStyle['cardBorderStyle']
 ) {
-  const { badgeColor, labelColor } = styleOptions;
+  // Two-line borders keep their inner line, so the art starts inside it.
+  const inset =
+    border === 'double'
+      ? CARD_BORDER.gap
+      : border === 'thick-thin'
+        ? CARD_BORDER.gap + CARD_BORDER.line * 1.4
+        : 0;
+  const width = cardWidth - inset * 2;
+  const height = cardHeight - inset - LABEL_BAND_PX;
+  // Faces sit in the upper half, so take most of any vertical crop off the bottom.
+  const { sx, sy, sw, sh } = coverCrop(img, width / height, 0.25);
+  ctx.drawImage(img, sx, sy, sw, sh, x + inset, y + inset, width, height);
+}
 
-  // Caller-deck cards reserve a fixed footer band for the riddle (capped at
-  // 500 chars). Player boards pass renderRiddle=false and are unaffected.
-  const riddleText = renderRiddle && typeof card.riddle === 'string' ? card.riddle.trim() : '';
-  const hasRiddle = riddleText.length > 0;
-  const riddleBandHeight = hasRiddle ? Math.round(cardHeight * 0.28) : 0;
-
-  const cardColor = styleOptions.cardColor ?? (styleOptions.themed && styleOptions.backgroundColor);
-  const cardTextColor = styleOptions.cardTextColor ?? labelColor;
-  if (cardColor) {
-    ctx.fillStyle = cardColor;
-    ctx.fillRect(x, y, cardWidth, cardHeight);
-  }
-  // Draw card border
-  ctx.strokeStyle = styleOptions.borderColor ?? printColor('--loteria-classic-ink');
-  ctx.lineWidth = 3;
-  const cardBorder = styleOptions.cardBorderStyle ?? 'hand-drawn';
-  if (cardBorder === 'hand-drawn') {
-    drawHandDrawnRect(ctx, x, y, cardWidth, cardHeight, 1);
-  } else if (cardBorder !== 'none') {
-    strokeBorder(ctx, x, y, cardWidth, cardHeight, cardBorder, { line: 4, gap: 8 });
-  }
-
+/** Draws the art centered in the card with its edges faded into the card color. */
+function drawFadedArt(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  x: number,
+  y: number,
+  cardWidth: number,
+  cardHeight: number
+) {
   // Draw card illustration (portrait orientation, centered with padding)
   const imagePadding = 5;
   const badgeSpace = 30;
   const labelSpace = 40;
 
   const availableImageWidth = cardWidth - imagePadding * 2;
-  const availableImageHeight =
-    cardHeight - imagePadding * 2 - badgeSpace - labelSpace - riddleBandHeight;
+  const availableImageHeight = cardHeight - imagePadding * 2 - badgeSpace - labelSpace;
 
   const imageAspectRatio = 2 / 3;
   let imageWidth: number;
@@ -291,23 +314,7 @@ export function drawCard(
   const offCtx = offscreen.getContext('2d')!;
   if (rasterScale !== 1) offCtx.scale(rasterScale, rasterScale);
 
-  // Draw image with "object-fit: cover" behavior — crop to fill, centered
-  const targetAspect = imageWidth / imageHeight;
-  const srcAspect = img.naturalWidth / img.naturalHeight;
-  let sx: number, sy: number, sw: number, sh: number;
-  if (srcAspect > targetAspect) {
-    // Source is wider — crop sides
-    sh = img.naturalHeight;
-    sw = sh * targetAspect;
-    sx = (img.naturalWidth - sw) / 2;
-    sy = 0;
-  } else {
-    // Source is taller — crop top/bottom
-    sw = img.naturalWidth;
-    sh = sw / targetAspect;
-    sx = 0;
-    sy = (img.naturalHeight - sh) / 2;
-  }
+  const { sx, sy, sw, sh } = coverCrop(img, imageWidth / imageHeight);
   offCtx.drawImage(img, sx, sy, sw, sh, 0, 0, imageWidth, imageHeight);
 
   offCtx.globalCompositeOperation = 'destination-in';
@@ -318,18 +325,72 @@ export function drawCard(
     offCtx.drawImage(maskCanvas, 0, 0, imageWidth, imageHeight);
     ctx.drawImage(offscreen, imageX, imageY, imageWidth, imageHeight);
   }
+}
+
+/**
+ * Draws a single card on the canvas at the specified position and size.
+ * Includes border, art, number, and label.
+ */
+export function drawCard(
+  ctx: CanvasRenderingContext2D,
+  card: LotteriaCard,
+  img: HTMLImageElement,
+  x: number,
+  y: number,
+  cardWidth: number,
+  cardHeight: number,
+  styleOptions: Pick<ResolvedBoardStyle, 'badgeColor' | 'labelColor'> & Partial<ResolvedBoardStyle>,
+  renderRiddle = false,
+  badgeSize = 70
+) {
+  const { badgeColor, labelColor } = styleOptions;
+
+  // Caller-deck cards reserve a fixed footer band for the riddle (capped at
+  // 500 chars). Player boards pass renderRiddle=false and are unaffected.
+  const riddleText = renderRiddle && typeof card.riddle === 'string' ? card.riddle.trim() : '';
+  const hasRiddle = riddleText.length > 0;
+  const riddleBandHeight = hasRiddle ? Math.round(cardHeight * 0.28) : 0;
+
+  const cardColor = styleOptions.cardColor ?? (styleOptions.themed && styleOptions.backgroundColor);
+  const cardTextColor = styleOptions.cardTextColor ?? labelColor;
+  if (cardColor) {
+    ctx.fillStyle = cardColor;
+    ctx.fillRect(x, y, cardWidth, cardHeight);
+  }
+  const cardBorder = styleOptions.cardBorderStyle ?? 'hand-drawn';
+  const drawBorder = () => {
+    ctx.strokeStyle = styleOptions.borderColor ?? printColor('--loteria-classic-ink');
+    ctx.lineWidth = 3;
+    if (cardBorder === 'hand-drawn') {
+      drawHandDrawnRect(ctx, x, y, cardWidth, cardHeight, 1);
+    } else if (cardBorder !== 'none') {
+      strokeBorder(ctx, x, y, cardWidth, cardHeight, cardBorder, CARD_BORDER);
+    }
+  };
+  const fadeEdges = styleOptions.fadeEdges ?? true;
+  if (fadeEdges) {
+    drawBorder();
+    drawFadedArt(ctx, img, x, y, cardWidth, cardHeight - riddleBandHeight);
+  } else {
+    // The border goes on top so no gap shows between it and the art.
+    drawFullArt(ctx, img, x, y, cardWidth, cardHeight - riddleBandHeight, cardBorder);
+    drawBorder();
+  }
 
   // Draw number badge (top-left corner). badgeSize is caller-controlled so
   // boards and the larger deck cards can use proportionally bigger numbers.
   const badgeX = x + 10;
   const badgeY = y + 10;
 
-  ctx.fillStyle = badgeColor;
-  ctx.beginPath();
-  ctx.arc(badgeX + badgeSize / 2, badgeY + badgeSize / 2, badgeSize / 2, 0, Math.PI * 2);
-  ctx.fill();
+  const numberBadge = styleOptions.numberBadge ?? true;
+  if (numberBadge) {
+    ctx.fillStyle = badgeColor;
+    ctx.beginPath();
+    ctx.arc(badgeX + badgeSize / 2, badgeY + badgeSize / 2, badgeSize / 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
-  ctx.fillStyle = styleOptions.numberColor ?? printColor('--loteria-number-ink');
+  const numberColor = styleOptions.numberColor ?? printColor('--loteria-number-ink');
   // Glyph fills ~60% of the circle; keep the ratio as the badge scales.
   const numberFont = styleOptions.numberFont ?? 'Caveat';
   ctx.font = `bold ${Math.round(badgeSize * 0.6)}px '${numberFont}', sans-serif`;
@@ -338,7 +399,22 @@ export function drawCard(
   // Nudge left: Caveat digits sit slightly right of the glyph box, so centering
   // on the circle's center looks off without this correction (scales with size).
   const badgeNudge = numberFont === 'Caveat' ? (badgeSize * 3) / 70 : 0;
-  ctx.fillText(card.number.toString(), badgeX + badgeSize / 2 - badgeNudge, badgeY + badgeSize / 2);
+  const numberText = card.number.toString();
+  const numberX = badgeX + badgeSize / 2 - badgeNudge;
+  const numberY = badgeY + badgeSize / 2;
+  if (!numberBadge) {
+    // Without the circle the number sits on the art, so outline it to stay legible.
+    ctx.save();
+    ctx.strokeStyle = printColor(
+      isLightColor(numberColor) ? '--loteria-classic-ink' : '--loteria-number-ink'
+    );
+    ctx.lineWidth = badgeSize * 0.09;
+    ctx.lineJoin = 'round';
+    ctx.strokeText(numberText, numberX, numberY);
+    ctx.restore();
+  }
+  ctx.fillStyle = numberColor;
+  ctx.fillText(numberText, numberX, numberY);
 
   // Draw label text (bottom of card)
   ctx.fillStyle = cardTextColor;

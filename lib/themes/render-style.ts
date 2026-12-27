@@ -41,6 +41,8 @@ export function presetBoardStyle(id: ThemeId): BoardDesignValues {
     borderStyle: boardBorderStyle({ presetId: id }),
     cardBorderStyle: boardCardBorderStyle({ presetId: id }),
     cornerIcon: boardCornerIcon({ presetId: id }),
+    numberBadge: true,
+    fadeEdges: true,
   };
 }
 
@@ -92,6 +94,8 @@ export function editableBoardStyle(options: BoardStyleOptions = {}): BoardDesign
     borderStyle,
     cardBorderStyle,
     cornerIcon,
+    numberBadge,
+    fadeEdges,
   } = resolveBoardStyle(options);
   return {
     backgroundColor,
@@ -105,6 +109,8 @@ export function editableBoardStyle(options: BoardStyleOptions = {}): BoardDesign
     borderStyle,
     cardBorderStyle,
     cornerIcon,
+    numberBadge,
+    fadeEdges,
   };
 }
 export type ResolvedBoardStyle = ReturnType<typeof resolveBoardStyle>;

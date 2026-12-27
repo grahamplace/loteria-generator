@@ -62,6 +62,10 @@ export interface BoardDesignValues {
   borderStyle: BorderStyle;
   cardBorderStyle: CurrentBorderStyle;
   cornerIcon: CornerIcon;
+  /** Draw the filled circle behind each card number. */
+  numberBadge: boolean;
+  /** Fade the art into the card; when off it fills the card to its border. */
+  fadeEdges: boolean;
 }
 export interface BoardStyleOptions extends Partial<BoardDesignValues> {
   presetId?: BoardThemeId;
@@ -82,6 +86,8 @@ const designKeys = [
   'borderStyle',
   'cardBorderStyle',
   'cornerIcon',
+  'numberBadge',
+  'fadeEdges',
 ] as const satisfies readonly (keyof BoardDesignValues)[];
 
 function designValues(options: BoardStyleOptions): Partial<BoardDesignValues> {

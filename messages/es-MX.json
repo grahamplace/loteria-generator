@@ -635,6 +635,8 @@
       "backgroundColor": "Fondo",
       "badgeColor": "Fondo del número",
       "numberColor": "Texto del número",
+      "numberBadge": "Mostrar fondo del número",
+      "fadeEdges": "Difuminar orillas de la imagen",
       "labelColor": "Texto del título",
       "borderColor": "Color del borde",
       "cardColor": "Fondo de las cartas",

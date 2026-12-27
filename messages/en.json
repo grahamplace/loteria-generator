@@ -635,6 +635,8 @@
       "backgroundColor": "Background",
       "badgeColor": "Number background",
       "numberColor": "Number text",
+      "numberBadge": "Show number background",
+      "fadeEdges": "Fade image edges",
       "labelColor": "Title text",
       "borderColor": "Border color",
       "cardColor": "Card background",
