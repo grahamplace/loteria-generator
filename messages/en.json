@@ -365,6 +365,7 @@
       "ready": "ready",
       "processing": "processing",
       "acceptedFormats": "PNG · JPG · HEIC · WebP · AVIF · TIFF up to {maxSize}",
+      "useFileNames": "Use file names as card names",
       "choosePhotos": "Choose photos",
       "uploadPhotos": "Upload photos",
       "exportTitle": "Export Loteria set",

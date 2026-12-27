@@ -15,12 +15,13 @@ import {
   needsConversion,
 } from '@/lib/convert-upload-image';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { PhotoModeSwitch } from '@/components/photo-mode-switch';
 import { useUnlockPriceDisplay } from '@/hooks/use-unlock-price';
 import type { PhotoMode } from '@/lib/themes/presets';
 
 interface BoardActionBarProps {
-  onFilesSelected: (files: File[]) => void;
+  onFilesSelected: (files: File[], options: { useFileNames: boolean }) => void;
   cardCount: number;
   maxCards: number;
   processingCount: number;
@@ -66,6 +67,8 @@ export const BoardActionBar = forwardRef<BoardActionBarRef, BoardActionBarProps>
     const unlockPrice = useUnlockPriceDisplay();
     const inputRef = useRef<HTMLInputElement>(null);
     const [dragActive, setDragActive] = useState(false);
+    // Off by default: most photos come off a phone with names like IMG_1234.
+    const [useFileNames, setUseFileNames] = useState(false);
     const pickerSourceRef = useRef<PhotoPickerSource>('action_bar');
 
     function openPicker(source: PhotoPickerSource) {
@@ -155,8 +158,9 @@ export const BoardActionBar = forwardRef<BoardActionBarRef, BoardActionBarProps>
           source: method === 'picker' ? pickerSourceRef.current : undefined,
           theme: styleOptions?.presetId ?? 'classic',
           photo_mode: photoMode,
+          file_name_labels: photoMode === 'original' || useFileNames,
         });
-        onFilesSelected(accepted);
+        onFilesSelected(accepted, { useFileNames });
       }
     }
     return (
@@ -239,12 +243,24 @@ export const BoardActionBar = forwardRef<BoardActionBarRef, BoardActionBarProps>
             </div>
           </div>
           <div className="mt-3 flex items-start justify-between gap-3 border-t border-dashed border-border pt-2">
-            <PhotoModeSwitch
-              photoMode={photoMode}
-              saving={photoModeSaving}
-              freeToTry={!isUnlocked}
-              onChange={(mode) => void onPhotoModeChange(mode)}
-            />
+            <div className="min-w-0">
+              <PhotoModeSwitch
+                photoMode={photoMode}
+                saving={photoModeSaving}
+                freeToTry={!isUnlocked}
+                onChange={(mode) => void onPhotoModeChange(mode)}
+              />
+              {/* Photos kept as-is are always named after their file. */}
+              {photoMode === 'illustrated' && (
+                <label className="mt-1 flex min-h-11 w-fit max-w-full cursor-pointer touch-manipulation items-center gap-3 text-sm">
+                  <Checkbox
+                    checked={useFileNames}
+                    onCheckedChange={(checked) => setUseFileNames(checked === true)}
+                  />
+                  {t('useFileNames')}
+                </label>
+              )}
+            </div>
             <span className="flex min-h-11 shrink-0 items-center text-sm text-muted-foreground tabular-nums">
               {cardCount}/{maxCards}
             </span>

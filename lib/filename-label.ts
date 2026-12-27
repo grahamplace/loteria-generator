@@ -1,11 +1,11 @@
 /**
  * Derive a card label from an uploaded file's name by stripping the last
- * extension and trimming whitespace. Used by the admin bulk-upload tool when
- * "use filename as label" is enabled. Returns '' when nothing usable remains.
+ * extension and trimming whitespace. Returns '' when nothing usable remains.
+ * macOS stores accents as separate characters (e + ´); NFC joins them.
  */
 export function filenameToLabel(filename: string): string {
   // Trim whitespace first
-  const trimmed = filename.trim();
+  const trimmed = filename.normalize('NFC').trim();
 
   // If nothing remains after trimming, return empty
   if (!trimmed) {

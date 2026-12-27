@@ -27,4 +27,8 @@ describe('filenameToLabel', () => {
   it('handles uppercase extensions', () => {
     expect(filenameToLabel('GATO.JPEG')).toBe('GATO');
   });
+
+  it('joins accents that macOS stores separately', () => {
+    expect(filenameToLabel('El A\u0301rbol.jpg')).toBe('El \u00c1rbol');
+  });
 });

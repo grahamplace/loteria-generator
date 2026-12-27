@@ -54,3 +54,35 @@ describe('useBoardCards syncCards', () => {
     expect(result.current.cards).toBe(before);
   });
 });
+
+describe('useBoardCards addCards labels', () => {
+  const upload = async (options?: { useFileNames?: boolean }) => {
+    const posted: Record<string, unknown>[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method !== 'POST') return new Response(JSON.stringify({ cards: [] }));
+        posted.push(JSON.parse(init.body as string));
+        return new Response(JSON.stringify({ card: card('new') }), { status: 201 });
+      })
+    );
+    const { result } = renderHook(() => useBoardCards('board-1', false, 'illustrated'));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    const file = new File(['x'], 'Tia Rosa.png', { type: 'image/png' });
+    await act(() => result.current.addCards([file], options));
+    return posted[0];
+  };
+
+  it('should send the file name as the final label when asked to', async () => {
+    expect(await upload({ useFileNames: true })).toMatchObject({
+      label: 'Tia Rosa',
+      skipLabeling: true,
+    });
+  });
+
+  it('should leave the label to the AI by default', async () => {
+    const body = await upload();
+    expect(body.label).toBe('');
+    expect(body).not.toHaveProperty('skipLabeling');
+  });
+});
