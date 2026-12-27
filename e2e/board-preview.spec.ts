@@ -626,6 +626,8 @@ test('custom designs update the preview, persist, export, and reset to a preset'
       borderStyle: 'double',
       cardBorderStyle: 'solid',
       cornerIcon: 'cobweb',
+      numberBadge: true,
+      fadeEdges: true,
     },
   });
   await expect(design.getByRole('button', { name: 'Custom', exact: true })).toHaveAttribute(

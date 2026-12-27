@@ -22,6 +22,8 @@ export const boardStyleSchema = z.object({
   borderStyle: z.enum([...borderStyles, ...legacyBorderStyles]).optional(),
   cardBorderStyle: z.enum(borderStyles).optional(),
   cornerIcon: z.enum(cornerIcons).optional(),
+  numberBadge: z.boolean().optional(),
+  fadeEdges: z.boolean().optional(),
   presetId: z
     .custom<BoardThemeId>((value) => value === 'custom' || isThemeId(value), 'Unknown theme')
     .optional(),

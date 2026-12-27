@@ -117,6 +117,28 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('desktop design dialog', () => {
+  it('turns the number background and faded edges off from Customize', async () => {
+    const onSave = vi.fn(async () => true);
+    view({ onSave });
+    fireEvent.click(screen.getByRole('button', { name: 'Change theme, currently Halloween' }));
+    const dialog = await screen.findByRole('dialog');
+    const badge = within(dialog).getByRole('checkbox', { name: 'Show number background' });
+    expect(badge).toBeChecked();
+    expect(within(dialog).getByRole('textbox', { name: 'Number background' })).toBeInTheDocument();
+    fireEvent.click(badge);
+    await waitFor(() => expect(badge).not.toBeChecked());
+    expect(within(dialog).queryByRole('textbox', { name: 'Number background' })).toBeNull();
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Fade image edges' }));
+    await waitFor(() =>
+      expect(onSave).toHaveBeenLastCalledWith({
+        styleOptions: expect.objectContaining({
+          presetId: 'custom',
+          numberBadge: false,
+          fadeEdges: false,
+        }),
+      })
+    );
+  });
   it('shows the theme beside the preview and opens the dialog from the row', async () => {
     view();
     const sidebar = screen.getByRole('complementary', { name: 'Live preview' });

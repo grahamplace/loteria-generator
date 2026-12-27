@@ -190,6 +190,31 @@ function ColorControl({
   );
 }
 
+function ToggleControl({
+  label,
+  checked,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="flex min-h-11 w-fit cursor-pointer touch-manipulation items-center gap-2.5 text-sm has-[:disabled]:cursor-wait">
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+        className="size-5 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      />
+      {label}
+    </label>
+  );
+}
+
 export type DesignLayout = 'dialog' | 'sheet';
 
 /** The frame as printed: legacy styles draw double, and hand-drawn draws none. */
@@ -219,16 +244,18 @@ export function DesignSwatches({
   return (
     <span className="flex shrink-0 gap-0.5" aria-hidden="true">
       {values &&
-        swatchKeys.map((key) => (
-          <span
-            key={key}
-            style={{ backgroundColor: values[key] }}
-            className={cn(
-              'rounded-full border border-foreground/15',
-              small ? 'size-3' : 'size-3.5'
-            )}
-          />
-        ))}
+        swatchKeys
+          .filter((key) => key !== 'badgeColor' || values.numberBadge)
+          .map((key) => (
+            <span
+              key={key}
+              style={{ backgroundColor: values[key] }}
+              className={cn(
+                'rounded-full border border-foreground/15',
+                small ? 'size-3' : 'size-3.5'
+              )}
+            />
+          ))}
     </span>
   );
 }
@@ -292,16 +319,32 @@ export function BoardDesignControls({
                 row ? 'grid-cols-1' : 'grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]'
               )}
             >
-              {colorKeys.map((key) => (
-                <ColorControl
-                  key={key}
-                  label={t(key)}
-                  value={values[key]}
-                  layout={layout}
-                  onLive={(value) => onPreview({ [key]: value })}
-                  onChange={(value) => onChange({ [key]: value })}
-                />
-              ))}
+              {colorKeys
+                .filter((key) => key !== 'badgeColor' || values.numberBadge)
+                .map((key) => (
+                  <ColorControl
+                    key={key}
+                    label={t(key)}
+                    value={values[key]}
+                    layout={layout}
+                    onLive={(value) => onPreview({ [key]: value })}
+                    onChange={(value) => onChange({ [key]: value })}
+                  />
+                ))}
+            </div>
+            <div className={cn('grid', row ? 'grid-cols-1' : 'grid-cols-2 gap-3')}>
+              <ToggleControl
+                label={t('numberBadge')}
+                checked={values.numberBadge}
+                disabled={disabled}
+                onChange={(numberBadge) => onChange({ numberBadge })}
+              />
+              <ToggleControl
+                label={t('fadeEdges')}
+                checked={values.fadeEdges}
+                disabled={disabled}
+                onChange={(fadeEdges) => onChange({ fadeEdges })}
+              />
             </div>
             <div className={cn('grid gap-3', row ? 'grid-cols-1' : 'grid-cols-2')}>
               <BoardFontPicker

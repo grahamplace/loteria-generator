@@ -201,7 +201,7 @@ server.registerTool(
   'update_board',
   {
     title: 'Rename / restyle board',
-    description: `Board settings, any owner (the admin Appearance panel). Only the fields passed change; styleOptions merge into the current style. Themes (presetId): ${themeIds}, or "custom". Fonts: ${printFonts.join(', ')}. Border styles: ${borderStyles.join(', ')}. Corner icons: ${cornerIcons.join(', ')}. Colors are six-digit hex like #c0392b. showTitle prints the board name on each tabla.`,
+    description: `Board settings, any owner (the admin Appearance panel). Only the fields passed change; styleOptions merge into the current style. Themes (presetId): ${themeIds}, or "custom". Fonts: ${printFonts.join(', ')}. Border styles: ${borderStyles.join(', ')}. Corner icons: ${cornerIcons.join(', ')}. Colors are six-digit hex like #c0392b. showTitle prints the board name on each tabla. numberBadge false hides the circle behind card numbers; fadeEdges false fills each card with its art up to the border instead of fading it.`,
     inputSchema: {
       boardId: id,
       name: z.string().max(200).optional(),
@@ -214,6 +214,8 @@ server.registerTool(
           cardBorderStyle: z.string().optional(),
           cornerIcon: z.string().optional(),
           showTitle: z.boolean().optional(),
+          numberBadge: z.boolean().optional(),
+          fadeEdges: z.boolean().optional(),
           backgroundColor: z.string().optional(),
           badgeColor: z.string().optional(),
           labelColor: z.string().optional(),
