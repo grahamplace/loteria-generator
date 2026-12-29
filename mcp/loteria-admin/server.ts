@@ -13,7 +13,7 @@
 
 import { mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { extname, join } from 'node:path';
+import { basename, extname, join } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import sharp from 'sharp';
@@ -427,6 +427,7 @@ server.registerTool(
           `/api/boards/${boardId}/cards`,
           {
             originalImageBase64: image.dataUrl,
+            originalFilename: basename(path),
             label,
             skipLabeling: !card.aiLabel,
             skipIllustration: card.keepOriginalPhoto ?? keepOriginalPhoto,

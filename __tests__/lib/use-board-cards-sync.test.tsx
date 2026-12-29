@@ -83,6 +83,7 @@ describe('useBoardCards addCards labels', () => {
   it('should leave the label to the AI by default', async () => {
     const body = await upload();
     expect(body.label).toBe('');
+    expect(body.originalFilename).toBe('Tia Rosa.png');
     expect(body).not.toHaveProperty('skipLabeling');
   });
 });

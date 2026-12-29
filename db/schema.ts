@@ -174,6 +174,10 @@ export const cards = pgTable('cards', {
   label: text('label').notNull().default(''),
   riddle: text('riddle'),
   originalImageUrl: text('original_image_url'), // Vercel Blob URL - private
+  // The uploaded photo's file name. Blob paths don't keep it, and the label only
+  // does when file names were chosen as card names. Null for cards made before
+  // this column, classic cards, and cards split off a sheet.
+  originalFilename: text('original_filename'),
   illustrationUrl: text('illustration_url'), // Vercel Blob URL - private
   // Retain the drawing while illustrationUrl points at the original photo.
   savedIllustrationUrl: text('saved_illustration_url'),

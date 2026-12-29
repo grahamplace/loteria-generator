@@ -49,7 +49,11 @@ export async function POST(request: NextRequest) {
     const result = await createCardForBoard({
       board: access.board,
       owner: access.owner,
-      input: { originalImageBase64: parsed.data.originalImageBase64, label: parsed.data.label },
+      input: {
+        originalImageBase64: parsed.data.originalImageBase64,
+        originalFilename: parsed.data.originalFilename,
+        label: parsed.data.label,
+      },
       locale: parsed.data.locale ?? 'en',
       source: 'phone',
     });

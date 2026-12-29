@@ -340,6 +340,7 @@ export function useBoardCards(
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             originalImageBase64: base64Image,
+            originalFilename: file.name,
             label: photoMode === 'original' ? filenameToLabel(file.name).slice(0, 200) : '',
           }),
         });
@@ -383,6 +384,7 @@ export function useBoardCards(
         files.map(async (file) => ({
           base64: await readFileAsDataURL(file),
           tempId: createTempId(),
+          filename: file.name,
           label: labelFromFile ? filenameToLabel(file.name).slice(0, 200) : '',
         }))
       );
@@ -416,6 +418,7 @@ export function useBoardCards(
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               originalImageBase64: fd.base64,
+              originalFilename: fd.filename,
               label: fd.label,
               ...(fd.label && { skipLabeling: true }),
             }),

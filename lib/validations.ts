@@ -43,6 +43,13 @@ const cropDataSchema = z.object({
   height: z.number().int().positive(),
 });
 
+// The uploaded photo's file name. Cleaned up rather than rejected: an odd name
+// must never cost someone their upload. NFC joins accents macOS stores apart.
+const originalFilenameSchema = z
+  .string()
+  .transform((name) => name.normalize('NFC').trim().slice(0, 255))
+  .optional();
+
 // POST /api/boards
 export const createBoardSchema = z.object({
   name: z.string().max(200).optional(),
@@ -60,6 +67,7 @@ export const updateBoardSchema = z.object({
 // POST /api/boards/[boardId]/cards
 export const createCardSchema = z.object({
   originalImageBase64: base64ImageString.optional(),
+  originalFilename: originalFilenameSchema,
   label: z.string().max(200).optional(),
   // When true, the supplied label is used verbatim and the AI label step is
   // skipped (illustration still runs). Ignored when the label is blank, except
@@ -78,6 +86,7 @@ export const phoneUploadSchema = z.object({
     /^data:image\/\w+;base64,/,
     'Must be a base64-encoded image data URL'
   ),
+  originalFilename: originalFilenameSchema,
   label: z.string().max(200).optional(),
   locale: z.enum(['en', 'es-MX']).optional(),
 });

@@ -29,6 +29,7 @@ export async function uploadAdminCard(
   const { dataUrl, scale } = await downscaleToDataUrl(file, 2048);
   const body = JSON.stringify({
     originalImageBase64: dataUrl,
+    originalFilename: file.name,
     label,
     skipLabeling: label.length > 0,
     skipIllustration: keepPhoto,
