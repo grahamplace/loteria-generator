@@ -5,15 +5,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { filenameToLabel } from '@/lib/filename-label';
 import { type PixelRect } from '@/lib/crop-image';
-import { downscaleToDataUrl } from '@/lib/downscale-image';
 import {
   CONVERTIBLE_IMAGE_ACCEPT,
   convertForUpload,
   isUploadCandidate,
 } from '@/lib/convert-upload-image';
-import { fetchWithRetry } from '@/lib/fetch-with-retry';
-import { scaleRect } from '@/lib/crop-math';
-import { describeUploadFailure, requestBodyLimitError } from '@/lib/upload-limits';
+import { uploadAdminCard } from '@/lib/admin-card-upload';
 import { ImageCropModal } from './image-crop-modal';
 
 type FileStatus = 'pending' | 'uploading' | 'done' | 'error';
@@ -120,33 +117,12 @@ export function AdminBulkUpload() {
       setItems((prev) => prev.map((it, idx) => (idx === i ? { ...it, status: 'uploading' } : it)));
       try {
         const item = items[i];
-        const { dataUrl, scale } = await downscaleToDataUrl(item.file, 2048);
-        const cropData = item.crop ? scaleRect(item.crop, scale) : undefined;
-        const label = useFilenameLabels ? item.label : '';
-        // If the toggle is on but the derived label is empty, fall back to AI.
-        const skipLabeling = useFilenameLabels && label.length > 0;
-        const body = JSON.stringify({
-          originalImageBase64: dataUrl,
-          label,
-          skipLabeling,
-          skipIllustration: item.keepPhoto,
-          cropData,
+        await uploadAdminCard(`/api/boards/${boardId}/cards`, {
+          file: item.file,
+          label: useFilenameLabels ? item.label : '',
+          keepPhoto: item.keepPhoto,
+          crop: item.crop,
         });
-        // Vercel answers an oversized body with a bare 413 before our handler
-        // runs. Check first so the failure names the size instead.
-        const sizeError = requestBodyLimitError(new Blob([body]).size);
-        if (sizeError) throw new Error(sizeError);
-        // A long batch is likely to hit a Wi-Fi blip somewhere; retry dropped
-        // connections so one blip doesn't lose the card.
-        const res = await fetchWithRetry(`/api/boards/${boardId}/cards`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body,
-        });
-        if (!res.ok) {
-          const resBody = await res.json().catch(() => null);
-          throw new Error(describeUploadFailure(res.status, resBody));
-        }
         succeeded++;
         setItems((prev) => prev.map((it, idx) => (idx === i ? { ...it, status: 'done' } : it)));
       } catch (e) {

@@ -27,8 +27,9 @@ type CreateCardResult =
  * Adds one card to a board: enforces the card and generation limits, stores the
  * photo and queues the illustration. The caller must already have checked that
  * the request may write to `board`, either as its signed-in owner (`web`) or
- * through a scanned link (`phone`). `skipIllustration` and `cropData` only
- * apply to the admin's boards, as does `skipLabeling` without a label.
+ * through a scanned link (`phone`), or that the caller is the admin adding to
+ * anyone's board (`admin`). `skipIllustration` and `cropData` only apply to
+ * `admin` and to the admin's own boards, as does `skipLabeling` without a label.
  */
 export async function createCardForBoard({
   board,
@@ -47,11 +48,11 @@ export async function createCardForBoard({
     cropData?: CropData;
   };
   locale: 'en' | 'es-MX';
-  source: 'web' | 'phone';
+  source: 'web' | 'phone' | 'admin';
 }): Promise<CreateCardResult> {
   const boardId = board.id;
   const { originalImageBase64, label } = input;
-  const isAdmin = isAdminEmail(owner.email);
+  const isAdmin = source === 'admin' || isAdminEmail(owner.email);
   let skipLabeling = input.skipLabeling === true && (isAdmin || Boolean(label?.trim()));
   let skipIllustration = isAdmin && input.skipIllustration === true;
   const cropData = isAdmin ? (input.cropData ?? null) : null;
@@ -76,7 +77,8 @@ export async function createCardForBoard({
     };
   }
 
-  if (board.photoMode === 'original') {
+  // The admin panel picks photo or drawing per card, whatever the board's mode.
+  if (board.photoMode === 'original' && source !== 'admin') {
     skipIllustration = true;
     skipLabeling = true;
   }
@@ -201,7 +203,8 @@ export async function createCardForBoard({
     }
   }
 
-  const posthog = getPostHogClient();
+  // Events are filed under the owner, who didn't do this if the admin did.
+  const posthog = source === 'admin' ? null : getPostHogClient();
   if (posthog) {
     posthog.capture({
       distinctId: owner.id,
