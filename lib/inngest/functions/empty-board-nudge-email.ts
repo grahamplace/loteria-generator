@@ -19,7 +19,9 @@ export const emptyBoardNudgeEmail = inngest.createFunction(
     id: 'empty-board-nudge-email',
     // Preview and local deploys skip the schedule: each run wakes that deploy's
     // Neon branch, and per-preview Inngest environments ran it every hour.
-    triggers: isProductionEmailEnv() ? [{ cron: '30 * * * *' }] : [],
+    // Same minute as `signupNudgeEmail` on purpose: each separate run wakes the
+    // production database, which then stays up (and billed) for 5 idle minutes.
+    triggers: isProductionEmailEnv() ? [{ cron: '0 * * * *' }] : [],
     retries: 1,
   },
   async ({ step }) => {
