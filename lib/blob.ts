@@ -170,19 +170,30 @@ export async function findCardIllustration(userId: string, boardId: string, card
 }
 
 /**
- * List all blobs with a given prefix, handling pagination
+ * Delete every blob under a prefix, in both stores: the private one that holds
+ * customer images, and the older public one some images still live in.
+ *
+ * Only production deletes from the private store. Preview and local deploys
+ * share it, and a preview database is a copy of production with the same ids,
+ * so a delete there would remove a real customer's images.
  */
-async function listAllBlobs(prefix: string) {
-  const allBlobs: Awaited<ReturnType<typeof list>>['blobs'] = [];
-  let cursor: string | undefined;
+async function deleteBlobsUnder(prefix: string): Promise<void> {
+  const tokens: Array<string | undefined> = [undefined]; // undefined = BLOB_READ_WRITE_TOKEN
+  if (PRIVATE_BLOB_TOKEN && process.env.VERCEL_ENV === 'production') {
+    // First, so a problem with the older store cannot leave these behind.
+    tokens.unshift(PRIVATE_BLOB_TOKEN);
+  }
 
-  do {
-    const result = await list({ prefix, cursor });
-    allBlobs.push(...result.blobs);
-    cursor = result.hasMore ? result.cursor : undefined;
-  } while (cursor);
-
-  return allBlobs;
+  for (const token of tokens) {
+    let cursor: string | undefined;
+    const urls: string[] = [];
+    do {
+      const result = await list({ prefix, cursor, token });
+      urls.push(...result.blobs.map((blob) => blob.url));
+      cursor = result.hasMore ? result.cursor : undefined;
+    } while (cursor);
+    if (urls.length > 0) await del(urls, { token });
+  }
 }
 
 /**
@@ -193,18 +204,14 @@ export async function deleteCardImages(
   boardId: string,
   cardId: string
 ): Promise<void> {
-  const prefix = `users/${userId}/boards/${boardId}/cards/${cardId}/`;
-  const blobs = await listAllBlobs(prefix);
-  await Promise.all(blobs.map((blob) => del(blob.url)));
+  await deleteBlobsUnder(`users/${userId}/boards/${boardId}/cards/${cardId}/`);
 }
 
 /**
  * Delete all images for a board
  */
 export async function deleteBoardImages(userId: string, boardId: string): Promise<void> {
-  const prefix = `users/${userId}/boards/${boardId}/`;
-  const blobs = await listAllBlobs(prefix);
-  await Promise.all(blobs.map((blob) => del(blob.url)));
+  await deleteBlobsUnder(`users/${userId}/boards/${boardId}/`);
 }
 
 /**
@@ -223,9 +230,7 @@ export async function uploadBoardPreview(
  * Delete the cached board preview image
  */
 export async function deleteBoardPreview(userId: string, boardId: string): Promise<void> {
-  const prefix = `users/${userId}/boards/${boardId}/preview.png`;
-  const blobs = await listAllBlobs(prefix);
-  await Promise.all(blobs.map((blob) => del(blob.url)));
+  await deleteBlobsUnder(`users/${userId}/boards/${boardId}/preview.png`);
 }
 
 /**
