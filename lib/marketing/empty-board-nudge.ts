@@ -1,12 +1,13 @@
 import { db, user, userProfiles } from '@/db';
 import { and, gte, lt, eq, sql } from 'drizzle-orm';
+import { NUDGE_EMAIL_MAX_AGE_HOURS, NUDGE_EMAIL_MIN_AGE_HOURS } from '@/lib/constants';
 
 const HOUR_MS = 60 * 60 * 1000;
 
 export function getEmptyBoardNudgeWindow(now: Date): { gte: Date; lt: Date } {
   return {
-    gte: new Date(now.getTime() - 48 * HOUR_MS),
-    lt: new Date(now.getTime() - 24 * HOUR_MS),
+    gte: new Date(now.getTime() - NUDGE_EMAIL_MAX_AGE_HOURS * HOUR_MS),
+    lt: new Date(now.getTime() - NUDGE_EMAIL_MIN_AGE_HOURS * HOUR_MS),
   };
 }
 
@@ -19,7 +20,7 @@ export type EmptyBoardNudgeRecipient = {
 };
 
 /**
- * Users who: signed up 24–48h ago, have ≥1 board, have made zero non-default
+ * Users who: signed up 24–50h ago, have ≥1 board, have made zero non-default
  * cards, and were never sent the empty-board nudge.
  *
  * Any non-default card counts, whatever its status — someone whose upload failed
@@ -29,7 +30,7 @@ export type EmptyBoardNudgeRecipient = {
  */
 export async function findEmptyBoardNudgeRecipients(
   now: Date,
-  limit = 100
+  limit = 500
 ): Promise<EmptyBoardNudgeRecipient[]> {
   const { gte: gteDate, lt: ltDate } = getEmptyBoardNudgeWindow(now);
 

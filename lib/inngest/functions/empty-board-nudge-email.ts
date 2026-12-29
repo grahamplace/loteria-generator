@@ -6,10 +6,10 @@ import { sendEmptyBoardNudgeEmail } from '@/lib/email/send-empty-board-nudge';
 import { isMarketingUnsubscribed, getOrCreateUnsubscribeToken } from '@/lib/email/unsubscribe';
 import { getPostHogClient } from '@/lib/posthog-server';
 import { isProductionEmailEnv } from '@/lib/email/resend';
-import { LIFECYCLE_EMAIL_TYPE_EMPTY_BOARD_NUDGE } from '@/lib/constants';
+import { LIFECYCLE_EMAIL_TYPE_EMPTY_BOARD_NUDGE, NUDGE_EMAIL_CRON } from '@/lib/constants';
 
 /**
- * Hourly nudge for users who signed up, got a board, and never made a card.
+ * Daily nudge for users who signed up, got a board, and never made a card.
  *
  * Parallel to `signupNudgeEmail` but with no Stripe promo code — these users have
  * not tried the product yet, so the ask is to make a first card, not to buy.
@@ -18,10 +18,8 @@ export const emptyBoardNudgeEmail = inngest.createFunction(
   {
     id: 'empty-board-nudge-email',
     // Preview and local deploys skip the schedule: each run wakes that deploy's
-    // Neon branch, and per-preview Inngest environments ran it every hour.
-    // Same minute as `signupNudgeEmail` on purpose: each separate run wakes the
-    // production database, which then stays up (and billed) for 5 idle minutes.
-    triggers: isProductionEmailEnv() ? [{ cron: '0 * * * *' }] : [],
+    // Neon branch, and per-preview Inngest environments each ran it.
+    triggers: isProductionEmailEnv() ? [{ cron: NUDGE_EMAIL_CRON }] : [],
     retries: 1,
   },
   async ({ step }) => {

@@ -38,6 +38,20 @@ export const SIGNUP_NUDGE_CODE_PREFIX = 'LOTERIA';
 export const SIGNUP_NUDGE_EXPIRY_DAYS = 7;
 export const LIFECYCLE_EMAIL_TYPE_SIGNUP_NUDGE = 'signup_nudge';
 
+/**
+ * When both nudge emails go out: 10am Pacific, once a day, so nobody is emailed
+ * overnight. They share one time on purpose. The two audiences cannot overlap
+ * within a run, and one run wakes the production database once, not twice.
+ */
+export const NUDGE_EMAIL_CRON = 'TZ=America/Los_Angeles 0 10 * * *';
+/**
+ * How far back a daily run looks, in hours since signup. Two hours wider than
+ * the day between runs, so the 25-hour autumn clock change or a late start
+ * skips nobody. `lifecycle_emails` stops the overlap from sending twice.
+ */
+export const NUDGE_EMAIL_MIN_AGE_HOURS = 24;
+export const NUDGE_EMAIL_MAX_AGE_HOURS = 50;
+
 // Password reset. Must stay in sync with better-auth's own `minPasswordLength`
 // default (1.6.9) — we duplicate it here only to share one value across pages.
 export const MIN_PASSWORD_LENGTH = 8;
@@ -50,9 +64,9 @@ export const LIFECYCLE_EMAIL_TYPE_REENGAGEMENT = 'reengagement';
 
 // Empty-board nudge lifecycle email (signed up, has a board, made zero cards).
 //
-// The discount is carried by the *manual* campaign only. The hourly cron mails
-// people 24-48h after signup, where the ask is still "try it", not "buy it" —
-// and minting a Stripe promo code for every stalled new signup, hourly, buys
+// The discount is carried by the *manual* campaign only. The daily cron mails
+// people a day or two after signup, where the ask is still "try it", not "buy it" —
+// and minting a Stripe promo code for every stalled new signup, daily, buys
 // nothing. Manual sends chase a much older backlog, who need the incentive.
 export const LIFECYCLE_EMAIL_TYPE_EMPTY_BOARD_NUDGE = 'empty_board_nudge';
 export const EMPTY_BOARD_COUPON_ID = 'empty-board-25';
