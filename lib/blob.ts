@@ -68,6 +68,22 @@ export async function fetchBlob(url: string): Promise<{ buffer: Buffer; contentT
   };
 }
 
+/** Read a stored card thumbnail, or null if it has not been made yet. */
+export async function readThumbnail(path: string): Promise<Buffer | null> {
+  try {
+    const result = await get(path, { access: 'private', token: PRIVATE_BLOB_TOKEN });
+    if (result?.statusCode !== 200) return null;
+    return Buffer.from(await new Response(result.stream).arrayBuffer());
+  } catch (e) {
+    console.error('Failed to read card thumbnail:', e);
+    return null;
+  }
+}
+
+export async function uploadThumbnail(path: string, file: Buffer): Promise<void> {
+  await uploadImage(file, path, 'image/webp');
+}
+
 /**
  * Upload original user photo
  */
