@@ -63,6 +63,7 @@ interface DisplayCard {
   error?: string;
   isDefault?: boolean;
   promptOverlay?: string | null;
+  fileNameLabel?: string;
   preserveOriginal?: boolean;
   cropData?: import('@/lib/crop-image').PixelRect | null;
 }
@@ -598,6 +599,7 @@ export function BoardCardGrid({
             riddle: editingCard.riddle,
           }}
           originalImage={editingCard.originalImage}
+          fileNameLabel={editingCard.fileNameLabel}
           cropData={editingCard.cropData}
           onCrop={
             editingCard.preserveOriginal && onCropCard

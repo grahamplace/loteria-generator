@@ -20,6 +20,8 @@ import { useTranslations } from 'next-intl';
 interface CardEditModalProps {
   card: LotteriaCard & { promptOverlay?: string | null };
   originalImage?: string;
+  /** The uploaded photo's file name as a label, when it is worth offering. */
+  fileNameLabel?: string;
   onSave: (newLabel: string, newRiddle: string) => void;
   onDelete?: () => void;
   onClose: () => void;
@@ -110,6 +112,7 @@ function illustrationErrorKind(err: unknown): 'limit' | 'other' {
 export function CardEditModal({
   card,
   originalImage,
+  fileNameLabel,
   onSave,
   onDelete,
   onClose,
@@ -136,6 +139,7 @@ export function CardEditModal({
   // Which button started the request, so its error renders next to that button.
   const [reillustrateSource, setReillustrateSource] = useState<'notes' | 'retry'>('notes');
   const [notesMissing, setNotesMissing] = useState(false);
+  const labelRef = useRef<HTMLInputElement>(null);
   const notesRef = useRef<HTMLTextAreaElement>(null);
   const canReillustrate = Boolean(originalImage && onReillustrate);
   const mode: PhotoMode = preserveOriginal ? 'original' : 'illustrated';
@@ -218,6 +222,7 @@ export function CardEditModal({
       posthog.capture('card_label_edited', {
         card_number: card.number,
         has_riddle: riddle.trim().length > 0,
+        is_file_name: Boolean(fileNameLabel) && label.trim() === fileNameLabel,
       });
       onSave(label.trim(), riddle.trim());
     }
@@ -371,8 +376,29 @@ export function CardEditModal({
 
           {/* Label input */}
           <div>
-            <label className="block text-sm font-medium mb-2">{t('labelField')}</label>
+            <div className="mb-2 flex items-baseline justify-between gap-3">
+              <label className="text-sm font-medium" htmlFor="card-label">
+                {t('labelField')}
+              </label>
+              {fileNameLabel && label.trim() !== fileNameLabel && (
+                <button
+                  type="button"
+                  title={fileNameLabel}
+                  onClick={() => {
+                    setLabel(fileNameLabel);
+                    // This button disappears once used; keep focus in the dialog.
+                    labelRef.current?.focus();
+                  }}
+                  // The ::after box makes the tap area 44px tall without adding height.
+                  className="relative shrink-0 touch-manipulation rounded-sm text-xs text-muted-foreground underline-offset-4 after:absolute after:-inset-x-2 after:-top-5 after:-bottom-2 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  {t('useFileName')}
+                </button>
+              )}
+            </div>
             <input
+              id="card-label"
+              ref={labelRef}
               type="text"
               value={label}
               onChange={(e) => setLabel(e.target.value)}

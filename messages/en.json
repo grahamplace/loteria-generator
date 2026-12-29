@@ -463,6 +463,7 @@
       "illustrationLabel": "Illustration",
       "labelField": "Label",
       "labelPlaceholder": "Enter the label",
+      "useFileName": "Use file name",
       "labelInputAriaLabel": "Card label",
       "riddleField": "Riddle (optional)",
       "riddlePlaceholder": "Write a verse or clue the caller reads aloud…",
