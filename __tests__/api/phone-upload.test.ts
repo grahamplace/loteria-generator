@@ -122,11 +122,12 @@ describe('/api/phone-upload', () => {
     await upload({
       boardId: BOARD_ID,
       originalImageBase64: IMG,
+      originalFilename: 'Tia Rosa.jpg',
       skipIllustration: true,
       skipLabeling: true,
     });
     const { input } = mocks.createCardForBoard.mock.calls[0][0];
-    expect(Object.keys(input).sort()).toEqual(['label', 'originalImageBase64']);
+    expect(Object.keys(input).sort()).toEqual(['label', 'originalFilename', 'originalImageBase64']);
   });
 
   it.each([

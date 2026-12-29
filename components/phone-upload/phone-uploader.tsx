@@ -126,6 +126,7 @@ export function PhoneUploader({
         body: JSON.stringify({
           boardId,
           originalImageBase64: await readAsDataUrl(file),
+          originalFilename: file.name,
           label: photoMode === 'original' ? filenameToLabel(file.name).slice(0, 200) : '',
           locale: locale === 'es-MX' ? 'es-MX' : 'en',
         }),

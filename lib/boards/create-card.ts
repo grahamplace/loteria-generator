@@ -43,6 +43,7 @@ export async function createCardForBoard({
   input: {
     originalImageBase64?: string;
     label?: string;
+    originalFilename?: string;
     skipLabeling?: boolean;
     skipIllustration?: boolean;
     cropData?: CropData;
@@ -107,6 +108,7 @@ export async function createCardForBoard({
   const [newCard] = await insertCardsWithinLimit(boardId, owner.id, [
     {
       label: label || '',
+      originalFilename: input.originalFilename || null,
       status: initialStatus,
       preserveOriginal: skipIllustration,
       cropData,

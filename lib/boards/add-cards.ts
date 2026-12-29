@@ -4,6 +4,7 @@ import { FREE_CARD_LIMIT, TOTAL_CARD_COUNT } from '@/lib/constants';
 
 export interface NewCard {
   label: string;
+  originalFilename?: string | null;
   status: Card['status'];
   preserveOriginal?: boolean;
   cropData?: Card['cropData'];
@@ -23,6 +24,7 @@ export async function insertCardsWithinLimit(boardId: string, userId: string, in
   const payload = JSON.stringify(
     inputs.map((card) => ({
       label: card.label,
+      original_filename: card.originalFilename ?? null,
       status: card.status,
       preserve_original: card.preserveOriginal ?? false,
       crop_data: card.cropData ?? null,
@@ -46,12 +48,12 @@ export async function insertCardsWithinLimit(boardId: string, userId: string, in
         sql`
       SELECT gen_random_uuid(), b.id, b.user_id,
         COALESCE((SELECT MAX(number) FROM cards WHERE board_id = b.id), 0) + entries.ordinality::integer,
-        i.label, NULL, NULL, i.illustration_url, NULL, i.status, NULL, NULL, NULL,
+        i.label, NULL, NULL, i.original_filename, i.illustration_url, NULL, i.status, NULL, NULL, NULL,
         i.is_default, i.default_card_id, i.preserve_original, i.crop_data, i.from_sheet, NULL, NOW(), NOW()
       FROM boards b
       CROSS JOIN jsonb_array_elements(${payload}::jsonb) WITH ORDINALITY AS entries(value, ordinality)
       CROSS JOIN LATERAL jsonb_to_record(entries.value) AS i(
-        label text, status text, preserve_original boolean, crop_data json, from_sheet boolean,
+        label text, original_filename text, status text, preserve_original boolean, crop_data json, from_sheet boolean,
         illustration_url text, is_default boolean, default_card_id text
       )
       WHERE b.id = ${boardId} AND b.user_id = ${userId}

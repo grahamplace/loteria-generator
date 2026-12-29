@@ -64,6 +64,7 @@ beforeEach(() => {
     riddle: 'Her saved verse',
     originalImageUrl: original,
     illustrationUrl: original,
+    originalFilename: null,
     savedIllustrationUrl: null,
     preserveOriginal: true,
     cropData: crop,

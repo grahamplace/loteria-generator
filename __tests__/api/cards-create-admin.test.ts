@@ -125,6 +125,30 @@ describe('POST /api/boards/[boardId]/cards admin skipLabeling', () => {
     expect(sendMock.mock.calls[0][0].data.skipLabeling).toBe(skipLabeling);
   });
 
+  it.each([
+    ['joins accents macOS stores apart', 'Ti\u0301a Rosa.jpg', 'T\u00eda Rosa.jpg'],
+    ['shortens an overlong name instead of refusing the photo', 'a'.repeat(300), 'a'.repeat(255)],
+    ['stores nothing for a blank name', '  ', null],
+    ['accepts an upload without a name', undefined, null],
+  ])('original file name: %s', async (_name, originalFilename, stored) => {
+    vi.mocked(auth.api.getSession).mockResolvedValue(USER as never);
+    boardsFindFirst.mockResolvedValue({
+      id: 'board-1',
+      userId: 'user-1',
+      isUnlocked: false,
+      imageGenerationsUsed: 0,
+    });
+
+    const res = await POST(makeReq({ originalImageBase64: IMG, label: '', originalFilename }), {
+      params,
+    });
+    expect(res.status).toBe(201);
+    expect(insertValuesSpy.mock.calls[0][0]).toMatchObject({
+      label: '',
+      originalFilename: stored,
+    });
+  });
+
   it('paid board: new photos still stop at 100, before the redo allowance', async () => {
     vi.mocked(auth.api.getSession).mockResolvedValue(USER as never);
     boardsFindFirst.mockResolvedValue({

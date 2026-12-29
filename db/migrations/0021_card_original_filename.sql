@@ -1,0 +1,1 @@
+ALTER TABLE "cards" ADD COLUMN "original_filename" text;

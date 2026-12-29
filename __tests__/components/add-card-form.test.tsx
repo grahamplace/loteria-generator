@@ -61,6 +61,7 @@ describe('AddCardForm', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({
       label: '',
+      originalFilename: 'La Janet.jpg',
       skipLabeling: false,
       skipIllustration: false,
       cropData: { x: 5, y: 10, width: 50, height: 100 },
