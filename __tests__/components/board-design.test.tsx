@@ -157,7 +157,8 @@ describe('desktop design dialog', () => {
       'aria-pressed',
       'true'
     );
-    expect(within(dialog).getByRole('status')).toHaveTextContent('Saved');
+    // By text: the preview shows its own status until it finishes rendering.
+    expect(within(dialog).getByText('Saved')).toHaveRole('status');
     // Colors and font come first and start open; themes are starting points below.
     const customize = within(dialog).getByRole('button', { name: 'Customize colors & font' });
     expect(customize).toHaveAttribute('aria-expanded', 'true');
@@ -166,7 +167,7 @@ describe('desktop design dialog', () => {
       customize.compareDocumentPosition(themes) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
     expect(
-      within(dialog).getByRole('img', { name: messages.Themes.Builder.previewAlt })
+      await within(dialog).findByRole('img', { name: messages.Themes.Builder.previewAlt })
     ).toBeVisible();
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
