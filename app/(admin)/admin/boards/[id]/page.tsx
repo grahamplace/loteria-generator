@@ -199,6 +199,7 @@ export default async function AdminBoardDetailPage({
         boardId={id}
         initialCards={boardCards}
         owner={{ id: ownerId, name: ownerName, email: ownerEmail }}
+        canAdd={!board.deletedAt}
       />
     </div>
   );

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useRealtime } from 'inngest/react';
-import { GripVertical } from 'lucide-react';
+import { GripVertical, Plus } from 'lucide-react';
 import {
   DndContext,
   closestCenter,
@@ -24,11 +24,13 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { boardChannel, boardChannelTopics, type CardUpdatedPayload } from '@/lib/inngest/channels';
 import { getAdminBoardRealtimeToken } from '@/app/actions/admin-board-realtime';
 import { adminCardImageSrc } from '@/lib/admin-card-image';
 import { cardImageProps, CARD_GRID_THUMB_WIDTH } from '@/lib/card-image';
 import type { Card } from '@/db/schema';
+import { AddCardForm } from './add-card-form';
 import { EditLabelButton } from './edit-label-button';
 import { AdminCardModal } from './admin-card-modal';
 import type { CardOwner } from './admin-card-detail';
@@ -37,14 +39,23 @@ export function AdminBoardCardsGrid({
   boardId,
   initialCards,
   owner,
+  canAdd,
 }: {
   boardId: string;
   initialCards: Card[];
   owner: CardOwner;
+  canAdd: boolean;
 }) {
   const router = useRouter();
   const [cards, setCards] = useState<Card[]>(initialCards);
   const [reorderError, setReorderError] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
+
+  const closeAddForm = useCallback(() => {
+    setAdding(false);
+    addButtonRef.current?.focus();
+  }, []);
 
   // The open card lives in `?card=<id>` so the modal deep-links and survives
   // a refresh. history.* calls sync with useSearchParams without a navigation.
@@ -215,7 +226,7 @@ export function AdminBoardCardsGrid({
 
   return (
     <div>
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">Cards ({cards.length})</h3>
         {reorderError && (
           <p role="status" aria-live="polite" className="text-xs text-destructive">
@@ -227,7 +238,21 @@ export function AdminBoardCardsGrid({
             Live updates disconnected — refresh to see progress.
           </p>
         )}
+        {canAdd && (
+          <Button
+            ref={addButtonRef}
+            size="sm"
+            variant="outline"
+            aria-expanded={adding}
+            onClick={() => setAdding(true)}
+            className="h-11 touch-manipulation md:h-8"
+          >
+            <Plus aria-hidden="true" />
+            Add card
+          </Button>
+        )}
       </div>
+      {adding && <AddCardForm boardId={boardId} onClose={closeAddForm} />}
       {cards.length === 0 ? (
         <p className="text-sm text-muted-foreground">No cards</p>
       ) : (
