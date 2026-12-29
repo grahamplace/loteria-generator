@@ -5,6 +5,7 @@ import { headers } from 'next/headers';
 import { db, cards, boards } from '@/db';
 import { eq, and, isNull } from 'drizzle-orm';
 import { getPrivateBlob } from '@/lib/blob';
+import { serveStoredThumbnail } from '@/lib/card-thumbnail';
 import sharp from 'sharp';
 import { cropExtractRegion } from '@/lib/crop-math';
 import {
@@ -75,16 +76,26 @@ export async function GET(
     const isPrivateBlob = imageUrl.includes('.private.blob.vercel-storage.com');
 
     if (isPrivateBlob) {
+      const resizeWidth = parseResizeWidth(request.nextUrl.searchParams.get('w'));
+      const cropRect =
+        type === 'illustration' && card.preserveOriginal && card.cropData ? card.cropData : null;
+
+      if (resizeWidth) {
+        const stored = await serveStoredThumbnail({
+          sourceUrl: imageUrl,
+          crop: cropRect,
+          width: resizeWidth,
+          ifNoneMatch: request.headers.get('if-none-match'),
+        });
+        if (stored) return stored;
+      }
+
       // Fetch private blob using the SDK (authenticates with PRIVATE_BLOB_READ_WRITE_TOKEN)
       const result = await getPrivateBlob(imageUrl);
 
       if (result?.statusCode !== 200 || !result.stream) {
         return new NextResponse('Failed to fetch image', { status: 500 });
       }
-
-      const resizeWidth = parseResizeWidth(request.nextUrl.searchParams.get('w'));
-      const cropRect =
-        type === 'illustration' && card.preserveOriginal && card.cropData ? card.cropData : null;
 
       if (resizeWidth || cropRect) {
         const etag = derivedImageEtag(result.blob.etag, cropRect, resizeWidth);
