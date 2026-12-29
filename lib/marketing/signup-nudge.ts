@@ -1,12 +1,13 @@
 import { db, user, userProfiles } from '@/db';
 import { and, gte, lt, eq, sql } from 'drizzle-orm';
+import { NUDGE_EMAIL_MAX_AGE_HOURS, NUDGE_EMAIL_MIN_AGE_HOURS } from '@/lib/constants';
 
 const HOUR_MS = 60 * 60 * 1000;
 
 export function getSignupNudgeWindow(now: Date): { gte: Date; lt: Date } {
   return {
-    gte: new Date(now.getTime() - 48 * HOUR_MS),
-    lt: new Date(now.getTime() - 24 * HOUR_MS),
+    gte: new Date(now.getTime() - NUDGE_EMAIL_MAX_AGE_HOURS * HOUR_MS),
+    lt: new Date(now.getTime() - NUDGE_EMAIL_MIN_AGE_HOURS * HOUR_MS),
   };
 }
 
@@ -19,12 +20,12 @@ export type SignupNudgeRecipient = {
 };
 
 /**
- * Users who: signed up 24–48h ago, made ≥1 completed non-default card,
+ * Users who: signed up 24–50h ago, made ≥1 completed non-default card,
  * have 0 unlocked boards, and were never sent the signup nudge.
  */
 export async function findSignupNudgeRecipients(
   now: Date,
-  limit = 100
+  limit = 500
 ): Promise<SignupNudgeRecipient[]> {
   const { gte: gteDate, lt: ltDate } = getSignupNudgeWindow(now);
 

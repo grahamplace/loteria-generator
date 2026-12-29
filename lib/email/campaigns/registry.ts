@@ -117,7 +117,7 @@ export const CAMPAIGN_TEMPLATES: CampaignTemplate[] = [
     replyTo: SUPPORT_REPLY_TO_EMAIL,
   },
   {
-    // Same template the hourly cron sends, exposed for manual sends so the
+    // Same template the daily cron sends, exposed for manual sends so the
     // backlog of users who predate that cron can be reached. Both paths write
     // the same `lifecycle_emails` type, so a manual send to someone the cron
     // already mailed is skipped by the claim-first insert rather than duplicated.
