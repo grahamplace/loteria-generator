@@ -463,6 +463,7 @@
       "illustrationLabel": "Ilustración",
       "labelField": "Nombre",
       "labelPlaceholder": "Ingresa el nombre",
+      "useFileName": "Usar nombre del archivo",
       "labelInputAriaLabel": "Etiqueta de la carta",
       "riddleField": "Adivinanza (opcional)",
       "riddlePlaceholder": "Escribe un verso o pista que el cantor leerá en voz alta…",

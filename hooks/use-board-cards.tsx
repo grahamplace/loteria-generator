@@ -59,6 +59,8 @@ export interface BoardCard {
   illustrationUrl: string | null;
   savedIllustrationUrl?: string | null;
   promptOverlay?: string | null;
+  originalFilename?: string | null;
+  fromSheet?: boolean;
   status: CardStatus;
   errorMessage: string | null;
   isDefault: boolean;
@@ -232,6 +234,8 @@ export function useBoardCards(
             illustrationUrl: server.illustrationUrl,
             savedIllustrationUrl: server.savedIllustrationUrl,
             promptOverlay: server.promptOverlay,
+            originalFilename: server.originalFilename,
+            fromSheet: server.fromSheet,
             preserveOriginal: server.preserveOriginal,
             cropData: server.cropData,
             imageVersion: new Date(server.updatedAt).getTime(),
@@ -277,6 +281,8 @@ export function useBoardCards(
               illustrationUrl: serverCard.illustrationUrl,
               savedIllustrationUrl: serverCard.savedIllustrationUrl,
               promptOverlay: serverCard.promptOverlay,
+              originalFilename: serverCard.originalFilename,
+              fromSheet: serverCard.fromSheet,
               imageVersion: new Date(serverCard.updatedAt).getTime(),
               label: serverCard.label || c.label,
               status: serverCard.status,

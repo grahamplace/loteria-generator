@@ -20,6 +20,8 @@ vi.mock('next-intl', () => ({
         useOriginalPhoto: 'Use original photo',
         useIllustration: 'Use illustration',
         labelField: 'Label',
+        labelInputAriaLabel: 'Card label',
+        useFileName: 'Use file name',
         riddleField: 'Riddle (optional)',
         notesField: 'Notes',
         notesPlaceholder: 'Make the background yellow, include my hat…',
@@ -239,5 +241,29 @@ describe('CardEditModal notes + re-illustrate', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'No illustrations left for new photos.'
     );
+  });
+});
+
+describe('CardEditModal file name', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('fills the label with the file name, and saves only on Save', () => {
+    const { onSave } = renderModal({ fileNameLabel: 'Tía Rosa' });
+    fireEvent.click(screen.getByRole('button', { name: 'Use file name' }));
+    const input = screen.getByLabelText('Card label');
+    expect(input).toHaveValue('Tía Rosa');
+    expect(input).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Use file name' })).not.toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSave).toHaveBeenCalledWith('Tía Rosa', '');
+  });
+
+  it.each([
+    ['there is no usable file name', ''],
+    ['the label already matches it', 'El Perro'],
+  ])('offers nothing when %s', (_name, fileNameLabel) => {
+    renderModal({ fileNameLabel });
+    expect(screen.queryByRole('button', { name: 'Use file name' })).not.toBeInTheDocument();
   });
 });

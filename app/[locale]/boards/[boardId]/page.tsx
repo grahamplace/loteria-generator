@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useBoard } from '@/hooks/use-boards';
+import { chosenFilenameLabel } from '@/lib/filename-label';
 import { useBoardCards } from '@/hooks/use-board-cards';
 import { BoardSwitcher } from '@/components/board-switcher';
 import { AccountMenu } from '@/components/account-menu';
@@ -209,6 +210,8 @@ function BoardEditor({ boardId }: { boardId: string }) {
       card.status === 'error' ? card.errorMessage || t('toasts.errorProcessingCard') : undefined,
     isDefault: card.isDefault,
     promptOverlay: card.promptOverlay,
+    // A sheet's file name describes the whole sheet, not the card cut from it.
+    fileNameLabel: card.fromSheet ? '' : chosenFilenameLabel(card.originalFilename),
   }));
 
   const alreadyAddedDefaultIds = new Set(
